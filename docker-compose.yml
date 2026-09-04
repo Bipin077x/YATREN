@@ -1,0 +1,95 @@
+version: '3.8'
+
+services:
+  # ----------------------------------------------------
+  # Frontend Application (Nginx + React)
+  # ----------------------------------------------------
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: yatren_frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - yatren_network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # ----------------------------------------------------
+  # Backend API (Express.js)
+  # ----------------------------------------------------
+  backend:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: yatren_backend
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - DATABASE_URL=postgresql://postgres:postgres@db:5432/yatren?schema=public
+      - REDIS_URL=redis://redis:6379
+      - FRONTEND_URL=http://localhost
+      - JWT_SECRET=${JWT_SECRET:-fallback_secret_for_local_only}
+      - SESSION_SECRET=${SESSION_SECRET:-fallback_session_for_local_only}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - yatren_network
+    restart: unless-stopped
+    
+  # ----------------------------------------------------
+  # PostgreSQL Database (with PostGIS)
+  # ----------------------------------------------------
+  db:
+    image: postgis/postgis:15-3.3-alpine
+    container_name: yatren_db
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=yatren
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - yatren_network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d yatren"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # ----------------------------------------------------
+  # Redis Cache
+  # ----------------------------------------------------
+  redis:
+    image: redis:7-alpine
+    container_name: yatren_redis
+    networks:
+      - yatren_network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+networks:
+  yatren_network:
+    driver: bridge
+
+volumes:
+  pgdata:
+    driver: local

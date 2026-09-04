@@ -1,0 +1,609 @@
+import { useState, useEffect } from 'react'
+
+export interface HostOnboardingPageProps {
+  onNavigate: (href: string) => void
+}
+
+type OnboardingStep = 'entry' | 'account' | 'profile' | 'verification' | 'listing' | 'availability' | 'review' | 'submit'
+
+export function HostOnboardingPage({ onNavigate }: HostOnboardingPageProps) {
+  const [step, setStep] = useState<OnboardingStep>('entry')
+  const [hostType, setHostType] = useState<string[]>([])
+  
+  // Example sub-states for the complex forms
+  const [isVerifying, setIsVerifying] = useState(false)
+  const [verificationDone, setVerificationDone] = useState(false)
+  const [aiSuggesting, setAiSuggesting] = useState(false)
+
+  // Handlers
+  const handleNext = (nextStep: OnboardingStep) => {
+    setStep(nextStep)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const toggleHostType = (type: string) => {
+    setHostType(prev => prev.includes(type) ? prev.filter(t => t !== type) : [...prev, type])
+  }
+
+  // Progress Helper
+  const steps: { id: OnboardingStep; label: string }[] = [
+    { id: 'account', label: '1 Account' },
+    { id: 'profile', label: '2 Profile' },
+    { id: 'verification', label: '3 Verification' },
+    { id: 'listing', label: '4 Listing' },
+    { id: 'availability', label: '5 Availability' },
+    { id: 'review', label: '6 Review' },
+  ]
+  const currentStepIndex = steps.findIndex(s => s.id === step)
+  const progressPercent = currentStepIndex >= 0 ? Math.round(((currentStepIndex + 1) / steps.length) * 100) : 0
+
+  // Top Nav (Simplified for wizard)
+  const TopNav = () => (
+    <header className="bg-white border-b border-stone-200 sticky top-0 z-50 px-4 md:px-8 py-4 flex items-center justify-between shrink-0">
+      <div className="flex items-center gap-2 text-green-950 text-lg md:text-xl font-serif cursor-pointer" onClick={() => onNavigate('/home')}>
+        <span className="text-xl md:text-2xl">🌿</span>
+        <span className="hidden md:inline">YATREN</span>
+      </div>
+      
+      {step !== 'entry' && step !== 'submit' && (
+        <div className="flex-1 max-w-xl mx-8 hidden lg:block">
+          <div className="flex justify-between text-[10px] font-bold text-stone-500 uppercase tracking-wider mb-2">
+            <span>Progress</span>
+            <span className="text-green-700">{progressPercent}% Complete</span>
+          </div>
+          <div className="w-full h-1.5 bg-stone-100 rounded-full overflow-hidden flex">
+            <div className="h-full bg-green-600 transition-all duration-500" style={{ width: `${progressPercent}%` }}></div>
+          </div>
+        </div>
+      )}
+
+      <div className="flex items-center gap-4">
+        {step !== 'entry' && step !== 'submit' && (
+          <button className="text-xs font-bold text-stone-500 hover:text-stone-900 transition-colors">Save Draft</button>
+        )}
+        <button className="text-sm font-bold text-stone-500 hover:text-stone-900" onClick={() => onNavigate('/home')}>Exit</button>
+      </div>
+    </header>
+  )
+
+  return (
+    <div className="min-h-screen bg-stone-50 font-sans text-stone-800 pb-24 lg:pb-0 flex flex-col">
+      <TopNav />
+
+      {/* Mobile Progress Bar */}
+      {step !== 'entry' && step !== 'submit' && (
+        <div className="lg:hidden w-full h-1 bg-stone-200">
+          <div className="h-full bg-green-600 transition-all duration-500" style={{ width: `${progressPercent}%` }}></div>
+        </div>
+      )}
+
+      <main className="flex-1 flex flex-col max-w-6xl mx-auto w-full">
+        
+        {/* ==================== STEP 0: ENTRY ==================== */}
+        {step === 'entry' && (
+          <div className="flex-1 flex flex-col lg:flex-row items-center justify-center p-6 gap-12 animate-in fade-in duration-500">
+            <div className="w-full lg:w-1/2 space-y-6">
+              <h1 className="text-4xl md:text-5xl font-serif text-green-950 leading-tight">Become a Host</h1>
+              <p className="text-lg text-stone-600 font-medium">Share authentic local experiences, eco-stays, and handcrafted products directly with travelers.</p>
+              
+              <div className="space-y-4 py-4">
+                <div className="flex items-start gap-4">
+                  <div className="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center text-green-700 shrink-0 text-xl">🤝</div>
+                  <div>
+                    <h3 className="font-bold text-stone-900">Direct Connection</h3>
+                    <p className="text-sm text-stone-500">Connect directly with travelers looking for authentic experiences.</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-4">
+                  <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center text-amber-700 shrink-0 text-xl">🌿</div>
+                  <div>
+                    <h3 className="font-bold text-stone-900">Sustainable Tourism</h3>
+                    <p className="text-sm text-stone-500">Join a verified network promoting responsible and eco-friendly travel.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex gap-4 pt-4">
+                <button onClick={() => handleNext('account')} className="flex-1 lg:flex-none bg-green-700 hover:bg-green-800 text-white font-bold py-4 px-8 rounded-xl transition-colors shadow-sm text-center">
+                  Get Started
+                </button>
+                <button className="flex-1 lg:flex-none bg-white hover:bg-stone-50 text-stone-700 border border-stone-200 font-bold py-4 px-8 rounded-xl transition-colors text-center shadow-sm">
+                  Learn More
+                </button>
+              </div>
+            </div>
+            
+            <div className="w-full lg:w-1/2 h-[400px] lg:h-[600px] rounded-3xl overflow-hidden relative shadow-lg">
+              <img src="https://images.unsplash.com/photo-1544005313-94ddf0286df2?q=80&w=1200&auto=format&fit=crop" className="absolute inset-0 w-full h-full object-cover" alt="Local Host" />
+              <div className="absolute inset-0 bg-gradient-to-t from-stone-900/60 to-transparent"></div>
+              <div className="absolute bottom-6 left-6 right-6">
+                <p className="text-white font-serif text-xl md:text-2xl font-bold leading-snug">"Hosting allows us to share our tribal art directly while preserving our culture."</p>
+                <p className="text-stone-300 font-bold text-sm mt-2">— Artisan from Khunti</p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Layout Wrapper for Wizard Steps */}
+        {step !== 'entry' && step !== 'submit' && (
+          <div className="flex-1 flex flex-col md:flex-row gap-8 lg:gap-16 p-4 sm:p-6 md:p-8 lg:py-12 animate-in fade-in slide-in-from-right-4 duration-300">
+            
+            {/* Left Sidebar (Desktop) */}
+            <aside className="hidden md:block w-64 shrink-0">
+              <nav className="sticky top-[100px] space-y-6 border-l-2 border-stone-200 pl-4">
+                {steps.map((s, i) => {
+                  const isPast = i < currentStepIndex
+                  const isCurrent = i === currentStepIndex
+                  return (
+                    <div key={s.id} className="relative">
+                      {isPast && <div className="absolute -left-[21px] top-1 w-2.5 h-2.5 rounded-full bg-green-600 ring-4 ring-white"></div>}
+                      {isCurrent && <div className="absolute -left-[23px] top-0.5 w-3.5 h-3.5 rounded-full bg-white border-4 border-green-600"></div>}
+                      {!isPast && !isCurrent && <div className="absolute -left-[21px] top-1 w-2.5 h-2.5 rounded-full bg-stone-200 ring-4 ring-white"></div>}
+                      
+                      <div className={`font-bold text-sm transition-colors ${isCurrent ? 'text-green-800' : isPast ? 'text-stone-800' : 'text-stone-400'}`}>
+                        {s.label}
+                      </div>
+                    </div>
+                  )
+                })}
+              </nav>
+            </aside>
+
+            {/* Right Content Area */}
+            <div className="flex-1 max-w-2xl">
+              
+              {/* ==================== STEP 1: ACCOUNT ==================== */}
+              {step === 'account' && (
+                <div className="space-y-8 animate-in fade-in duration-300">
+                  <div>
+                    <h2 className="text-3xl font-serif text-green-950 mb-2">What would you like to offer?</h2>
+                    <p className="text-stone-500 font-medium">Select one or more categories for your host account.</p>
+                  </div>
+                  
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <button onClick={() => toggleHostType('experience')} className={`p-4 rounded-xl border-2 text-left transition-colors flex gap-4 items-start ${hostType.includes('experience') ? 'border-green-600 bg-green-50' : 'border-stone-200 bg-white hover:border-green-300'}`}>
+                      <span className="text-2xl mt-0.5">🧭</span>
+                      <div>
+                        <div className="font-bold text-stone-900 mb-1">Experiences</div>
+                        <div className="text-xs text-stone-500 font-medium">Tours, workshops, local activities</div>
+                      </div>
+                    </button>
+                    <button onClick={() => toggleHostType('ecostay')} className={`p-4 rounded-xl border-2 text-left transition-colors flex gap-4 items-start ${hostType.includes('ecostay') ? 'border-green-600 bg-green-50' : 'border-stone-200 bg-white hover:border-green-300'}`}>
+                      <span className="text-2xl mt-0.5">🏡</span>
+                      <div>
+                        <div className="font-bold text-stone-900 mb-1">Eco Stay</div>
+                        <div className="text-xs text-stone-500 font-medium">Homestays, lodges, camps</div>
+                      </div>
+                    </button>
+                    <button onClick={() => toggleHostType('crafts')} className={`p-4 rounded-xl border-2 text-left transition-colors flex gap-4 items-start ${hostType.includes('crafts') ? 'border-green-600 bg-green-50' : 'border-stone-200 bg-white hover:border-green-300'}`}>
+                      <span className="text-2xl mt-0.5">🧑‍🎨</span>
+                      <div>
+                        <div className="font-bold text-stone-900 mb-1">Crafts</div>
+                        <div className="text-xs text-stone-500 font-medium">Handmade local products</div>
+                      </div>
+                    </button>
+                    <button onClick={() => toggleHostType('community')} className={`p-4 rounded-xl border-2 text-left transition-colors flex gap-4 items-start ${hostType.includes('community') ? 'border-green-600 bg-green-50' : 'border-stone-200 bg-white hover:border-green-300'}`}>
+                      <span className="text-2xl mt-0.5">🏘️</span>
+                      <div>
+                        <div className="font-bold text-stone-900 mb-1">Community Tourism</div>
+                        <div className="text-xs text-stone-500 font-medium">Community-led programs</div>
+                      </div>
+                    </button>
+                  </div>
+
+                  <div className="h-px bg-stone-200 my-8"></div>
+
+                  <div>
+                    <h2 className="text-2xl font-serif text-green-950 mb-6">Create Account</h2>
+                    <div className="space-y-4">
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-xs font-bold text-stone-500 uppercase tracking-wider mb-2">First Name</label>
+                          <input type="text" className="w-full bg-white border border-stone-200 rounded-lg p-3 font-medium focus:outline-none focus:border-green-500" placeholder="e.g. Ramesh" />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold text-stone-500 uppercase tracking-wider mb-2">Last Name</label>
+                          <input type="text" className="w-full bg-white border border-stone-200 rounded-lg p-3 font-medium focus:outline-none focus:border-green-500" placeholder="e.g. Kumar" />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-stone-500 uppercase tracking-wider mb-2">Email Address</label>
+                        <input type="email" className="w-full bg-white border border-stone-200 rounded-lg p-3 font-medium focus:outline-none focus:border-green-500" placeholder="name@example.com" />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-stone-500 uppercase tracking-wider mb-2">Phone Number</label>
+                        <div className="flex">
+                          <span className="bg-stone-100 border border-stone-200 border-r-0 rounded-l-lg p-3 text-stone-500 font-bold">+91</span>
+                          <input type="tel" className="w-full bg-white border border-stone-200 rounded-r-lg p-3 font-medium focus:outline-none focus:border-green-500" placeholder="10-digit mobile number" />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* ==================== STEP 2: PROFILE ==================== */}
+              {step === 'profile' && (
+                <div className="space-y-8 animate-in fade-in duration-300">
+                  <div>
+                    <h2 className="text-3xl font-serif text-green-950 mb-2">About You</h2>
+                    <p className="text-stone-500 font-medium">Tell travelers about your background and local connection.</p>
+                  </div>
+
+                  <div className="space-y-6">
+                    <div>
+                      <label className="block text-xs font-bold text-stone-500 uppercase tracking-wider mb-2">Host Role</label>
+                      <select className="w-full bg-white border border-stone-200 rounded-lg p-3 font-medium focus:outline-none focus:border-green-500">
+                        <option>Select role</option>
+                        <option>Local Guide</option>
+                        <option>Artisan</option>
+                        <option>Homestay Host</option>
+                        <option>Community Representative</option>
+                        <option>Business Owner</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <div className="flex justify-between items-center mb-2">
+                        <label className="block text-xs font-bold text-stone-500 uppercase tracking-wider">Your Host Story</label>
+                        <button 
+                          onClick={() => setAiSuggesting(true)}
+                          className="text-xs font-bold text-blue-700 bg-blue-50 px-2 py-1 rounded flex items-center gap-1 hover:bg-blue-100 transition-colors border border-blue-200"
+                        >
+                          🤖 AI Assist
+                        </button>
+                      </div>
+                      
+                      {aiSuggesting ? (
+                        <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 mb-3 shadow-sm">
+                          <div className="text-[10px] font-bold text-blue-800 uppercase tracking-wider mb-2">AI Suggested Draft • Review required</div>
+                          <p className="text-sm text-stone-800 font-medium mb-3">"I am a passionate local artisan from Khunti with over 15 years of experience in traditional Dokra casting. My family has preserved this heritage craft for generations. I love sharing our ancestral techniques and stories with travelers, providing an authentic hands-on experience in our village."</p>
+                          <div className="flex gap-2">
+                            <button onClick={() => setAiSuggesting(false)} className="text-xs font-bold bg-blue-600 text-white px-3 py-1.5 rounded shadow-sm hover:bg-blue-700">Use Draft</button>
+                            <button onClick={() => setAiSuggesting(false)} className="text-xs font-bold text-blue-800 bg-blue-100 px-3 py-1.5 rounded hover:bg-blue-200">Discard</button>
+                          </div>
+                        </div>
+                      ) : (
+                        <textarea 
+                          rows={5} 
+                          className="w-full bg-white border border-stone-200 rounded-lg p-3 font-medium focus:outline-none focus:border-green-500" 
+                          placeholder="Describe your experience, skills, local knowledge, and connection to the region. Please remain factual and authentic."
+                        ></textarea>
+                      )}
+                      <p className="text-[10px] text-stone-400 mt-1 text-right">0 / 500 characters</p>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-stone-500 uppercase tracking-wider mb-2">Languages Spoken</label>
+                      <div className="flex flex-wrap gap-2">
+                        {['Hindi', 'English', 'Santhali', 'Mundari', 'Ho', 'Kurukh', 'Bengali'].map(lang => (
+                          <button key={lang} className="px-3 py-1.5 rounded-lg border border-stone-200 text-sm font-bold text-stone-600 bg-white hover:bg-stone-50 transition-colors">
+                            + {lang}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="bg-white border border-stone-200 rounded-xl p-6 flex items-start gap-4 shadow-sm">
+                      <div className="w-16 h-16 bg-stone-100 rounded-full flex items-center justify-center border-2 border-dashed border-stone-300 text-stone-400 shrink-0 cursor-pointer hover:bg-stone-200 transition-colors">
+                        📷
+                      </div>
+                      <div>
+                        <h4 className="font-bold text-stone-900 mb-1">Profile Photo</h4>
+                        <p className="text-xs text-stone-500 mb-3">Upload a clear photo of yourself. Travelers trust listings with authentic host photos.</p>
+                        <button className="text-xs font-bold text-stone-700 bg-stone-100 px-3 py-1.5 rounded-lg hover:bg-stone-200 border border-stone-200">Upload Image</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* ==================== STEP 3: VERIFICATION ==================== */}
+              {step === 'verification' && (
+                <div className="space-y-8 animate-in fade-in duration-300">
+                  <div>
+                    <h2 className="text-3xl font-serif text-green-950 mb-2">Verify Your Identity</h2>
+                    <p className="text-stone-500 font-medium">To maintain trust and safety, we require verification for all hosts.</p>
+                  </div>
+
+                  <div className="bg-amber-50 border border-amber-200 p-4 rounded-xl flex gap-3 shadow-sm">
+                    <span className="text-amber-700 text-xl shrink-0">🔒</span>
+                    <div>
+                      <h4 className="font-bold text-amber-900 text-sm mb-1">Privacy Guarantee</h4>
+                      <p className="text-xs text-amber-800 font-medium">Documents are strictly private, encrypted, and used exclusively for verification. They will never be displayed publicly.</p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-4">
+                    <div className="border border-stone-200 rounded-2xl p-6 bg-white shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                      <div>
+                        <h3 className="font-bold text-stone-900 mb-1">Government ID</h3>
+                        <p className="text-xs text-stone-500">Aadhaar, PAN, or Passport for identity verification.</p>
+                      </div>
+                      <button className="text-xs font-bold text-stone-700 bg-stone-100 border border-stone-200 px-4 py-2 rounded-lg hover:bg-stone-200 transition-colors shrink-0">Upload Document</button>
+                    </div>
+
+                    <div className="border border-stone-200 rounded-2xl p-6 bg-white shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                      <div>
+                        <h3 className="font-bold text-stone-900 mb-1 flex items-center gap-2">Phone Number <span className="bg-stone-100 text-stone-500 text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded border border-stone-200">Pending</span></h3>
+                        <p className="text-xs text-stone-500">+91 98765 43210</p>
+                      </div>
+                      {isVerifying ? (
+                        <div className="flex items-center gap-2">
+                          <input type="text" placeholder="123456" className="w-24 bg-stone-50 border border-stone-200 rounded px-2 py-1.5 text-sm text-center font-mono focus:outline-none focus:border-green-500" />
+                          <button onClick={() => { setIsVerifying(false); setVerificationDone(true); }} className="text-xs font-bold text-white bg-green-700 px-3 py-2 rounded-lg hover:bg-green-800">Verify</button>
+                        </div>
+                      ) : verificationDone ? (
+                        <div className="text-sm font-bold text-green-700 flex items-center gap-1">✓ Verified</div>
+                      ) : (
+                        <button onClick={() => setIsVerifying(true)} className="text-xs font-bold text-stone-700 bg-stone-100 border border-stone-200 px-4 py-2 rounded-lg hover:bg-stone-200 transition-colors shrink-0">Send OTP</button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* ==================== STEP 4: LISTING ==================== */}
+              {step === 'listing' && (
+                <div className="space-y-8 animate-in fade-in duration-300">
+                  <div>
+                    <h2 className="text-3xl font-serif text-green-950 mb-2">Create Experience</h2>
+                    <p className="text-stone-500 font-medium">Add the details of the local experience you will host.</p>
+                  </div>
+
+                  <div className="space-y-6">
+                    <div>
+                      <label className="block text-xs font-bold text-stone-500 uppercase tracking-wider mb-2">Experience Title</label>
+                      <input type="text" className="w-full bg-white border border-stone-200 rounded-lg p-3 font-medium focus:outline-none focus:border-green-500" placeholder="e.g. Dokra Craft Casting Workshop" />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-stone-500 uppercase tracking-wider mb-2">Public Location</label>
+                      <div className="bg-white border border-stone-200 rounded-xl p-4 flex gap-4 items-center shadow-sm">
+                        <div className="w-10 h-10 bg-blue-50 text-blue-600 rounded-lg flex items-center justify-center text-xl shrink-0">📍</div>
+                        <div className="flex-1">
+                          <h4 className="font-bold text-stone-900 text-sm">Select Meeting Point</h4>
+                          <p className="text-[10px] text-stone-500 mt-0.5">Choose a public landmark or approximate area. Exact addresses are shared only after booking confirmation.</p>
+                        </div>
+                        <button className="text-xs font-bold text-stone-700 bg-stone-100 px-3 py-1.5 rounded hover:bg-stone-200 border border-stone-200">Open Map</button>
+                      </div>
+                    </div>
+
+                    <div>
+                      <h3 className="text-lg font-serif text-stone-900 mb-3 border-b border-stone-200 pb-2">Cultural & Sustainability Responsibility</h3>
+                      
+                      <div className="space-y-4">
+                        <div>
+                          <label className="block text-xs font-bold text-stone-500 uppercase tracking-wider mb-2">Cultural Guidelines for Travelers</label>
+                          <textarea rows={3} className="w-full bg-white border border-stone-200 rounded-lg p-3 text-sm focus:outline-none focus:border-green-500" placeholder="E.g., Photography restrictions, respectful dress expectations, local etiquette..."></textarea>
+                        </div>
+
+                        <div className="bg-green-50 border border-green-200 rounded-xl p-4 shadow-sm">
+                          <label className="flex items-start gap-3 cursor-pointer">
+                            <input type="checkbox" className="mt-1 rounded border-green-300 text-green-700 focus:ring-green-600" />
+                            <div>
+                              <div className="font-bold text-green-900 text-sm">Direct Community Benefit</div>
+                              <div className="text-xs text-green-800 mt-1">Check this if your experience directly employs locals, sources local materials, or profits a community cooperative.</div>
+                            </div>
+                          </label>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div>
+                      <h3 className="text-lg font-serif text-stone-900 mb-3 border-b border-stone-200 pb-2">Media</h3>
+                      <div className="border-2 border-dashed border-stone-300 rounded-2xl p-8 text-center bg-stone-50 hover:bg-stone-100 transition-colors cursor-pointer">
+                        <div className="text-4xl mb-3 text-stone-400">📸</div>
+                        <h4 className="font-bold text-stone-700">Upload Authentic Photos</h4>
+                        <p className="text-xs text-stone-500 mt-1 max-w-sm mx-auto">Use clear, original images. Avoid misleading edits. You must have permission to use these images.</p>
+                        <button className="mt-4 text-xs font-bold text-stone-700 bg-white border border-stone-300 px-4 py-2 rounded-lg shadow-sm">Select Files</button>
+                      </div>
+                    </div>
+
+                  </div>
+                </div>
+              )}
+
+              {/* ==================== STEP 5: AVAILABILITY ==================== */}
+              {step === 'availability' && (
+                <div className="space-y-8 animate-in fade-in duration-300">
+                  <div>
+                    <h2 className="text-3xl font-serif text-green-950 mb-2">Availability & Pricing</h2>
+                    <p className="text-stone-500 font-medium">Set when you can host and how much it costs.</p>
+                  </div>
+
+                  <div className="space-y-6">
+                    <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-sm">
+                      <h3 className="font-bold text-stone-900 mb-4 border-b border-stone-100 pb-2">Pricing (per person)</h3>
+                      <div className="flex items-center gap-4">
+                        <span className="text-2xl font-medium text-stone-400">₹</span>
+                        <input type="number" placeholder="850" className="flex-1 bg-stone-50 border border-stone-200 rounded-lg p-3 text-lg font-bold focus:outline-none focus:border-green-500" />
+                      </div>
+                    </div>
+
+                    <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-sm">
+                      <h3 className="font-bold text-stone-900 mb-4 border-b border-stone-100 pb-2">Group Size</h3>
+                      <div className="flex gap-4">
+                        <div className="flex-1">
+                          <label className="block text-xs font-bold text-stone-500 mb-1">Minimum Guests</label>
+                          <select className="w-full bg-stone-50 border border-stone-200 rounded-lg p-2 font-medium focus:outline-none">
+                            <option>1</option>
+                            <option>2</option>
+                            <option>3</option>
+                          </select>
+                        </div>
+                        <div className="flex-1">
+                          <label className="block text-xs font-bold text-stone-500 mb-1">Maximum Guests</label>
+                          <select className="w-full bg-stone-50 border border-stone-200 rounded-lg p-2 font-medium focus:outline-none">
+                            <option>4</option>
+                            <option>6</option>
+                            <option>8</option>
+                            <option>10</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-sm">
+                      <h3 className="font-bold text-stone-900 mb-4 border-b border-stone-100 pb-2">Schedule</h3>
+                      <div className="space-y-3">
+                        <label className="flex items-center justify-between p-3 border border-stone-200 rounded-lg cursor-pointer hover:border-green-400 hover:bg-green-50 transition-colors">
+                          <span className="font-medium text-sm text-stone-700">Every Day</span>
+                          <input type="radio" name="schedule" className="text-green-600 focus:ring-green-500" />
+                        </label>
+                        <label className="flex items-center justify-between p-3 border border-stone-200 rounded-lg cursor-pointer hover:border-green-400 hover:bg-green-50 transition-colors">
+                          <span className="font-medium text-sm text-stone-700">Weekends Only</span>
+                          <input type="radio" name="schedule" className="text-green-600 focus:ring-green-500" />
+                        </label>
+                        <label className="flex items-center justify-between p-3 border border-stone-200 rounded-lg cursor-pointer hover:border-green-400 hover:bg-green-50 transition-colors">
+                          <span className="font-medium text-sm text-stone-700">Custom Calendar</span>
+                          <input type="radio" name="schedule" className="text-green-600 focus:ring-green-500" />
+                        </label>
+                      </div>
+                    </div>
+
+                    <div className="bg-white border border-stone-200 rounded-xl p-6 shadow-sm">
+                      <h3 className="font-bold text-stone-900 mb-4 border-b border-stone-100 pb-2">Cancellation Policy</h3>
+                      <select className="w-full bg-stone-50 border border-stone-200 rounded-lg p-3 text-sm font-medium focus:outline-none">
+                        <option>Flexible (Full refund 24h prior)</option>
+                        <option>Moderate (Full refund 5 days prior)</option>
+                        <option>Strict (50% refund 7 days prior)</option>
+                      </select>
+                    </div>
+
+                  </div>
+                </div>
+              )}
+
+              {/* ==================== STEP 6: REVIEW ==================== */}
+              {step === 'review' && (
+                <div className="space-y-8 animate-in fade-in duration-300">
+                  <div>
+                    <h2 className="text-3xl font-serif text-green-950 mb-2">Review & Submit</h2>
+                    <p className="text-stone-500 font-medium">Your listing will be reviewed by the platform team before becoming publicly visible.</p>
+                  </div>
+
+                  {/* Quality Check Alert */}
+                  <div className="bg-blue-50 border border-blue-200 p-5 rounded-2xl shadow-sm">
+                    <div className="flex justify-between items-center mb-3">
+                      <div className="text-xs font-bold text-blue-800 uppercase tracking-wider">Listing Quality Check</div>
+                      <span className="font-bold text-blue-900">82% Complete</span>
+                    </div>
+                    <div className="text-xs text-blue-800 space-y-1">
+                      <div className="opacity-60 flex items-center gap-1">✓ Core details provided</div>
+                      <div className="opacity-60 flex items-center gap-1">✓ Pricing established</div>
+                      <div className="font-bold flex items-center gap-1">⚠️ Recommendation: Add more diverse photos</div>
+                    </div>
+                  </div>
+
+                  <div className="bg-white border border-stone-200 rounded-2xl overflow-hidden shadow-sm">
+                    <div className="h-48 bg-stone-200 relative">
+                      <div className="absolute inset-0 flex items-center justify-center text-stone-400">No Cover Image Uploaded</div>
+                    </div>
+                    <div className="p-6">
+                      <div className="flex justify-between items-start mb-4">
+                        <div>
+                          <span className="text-[10px] font-bold text-stone-500 uppercase tracking-wider mb-1 block">Experience Draft</span>
+                          <h3 className="text-xl font-bold text-stone-900">Dokra Craft Casting Workshop</h3>
+                        </div>
+                        <button onClick={() => handleNext('listing')} className="text-xs font-bold text-stone-500 hover:text-green-700 underline">Edit</button>
+                      </div>
+                      
+                      <div className="grid grid-cols-2 gap-4 text-sm mb-6 border-t border-b border-stone-100 py-4">
+                        <div>
+                          <span className="text-stone-500 block mb-0.5 text-xs">Host</span>
+                          <span className="font-bold text-stone-900">Bipin Nayak</span>
+                        </div>
+                        <div>
+                          <span className="text-stone-500 block mb-0.5 text-xs">Location</span>
+                          <span className="font-bold text-stone-900">Khunti</span>
+                        </div>
+                        <div>
+                          <span className="text-stone-500 block mb-0.5 text-xs">Price</span>
+                          <span className="font-bold text-stone-900">₹850 / person</span>
+                        </div>
+                        <div>
+                          <span className="text-stone-500 block mb-0.5 text-xs">Capacity</span>
+                          <span className="font-bold text-stone-900">1 – 4 Guests</span>
+                        </div>
+                      </div>
+
+                      <div className="text-xs text-stone-600 bg-stone-50 p-4 rounded-lg border border-stone-200 flex items-start gap-3">
+                        <span className="text-lg">⚖️</span>
+                        <p>By submitting this listing, you confirm that all information is truthful, factually accurate, respects local cultural sensitivities, and that you possess all necessary rights and permissions.</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+
+            </div>
+          </div>
+        )}
+
+        {/* ==================== STEP 7: SUBMIT CONFIRMATION ==================== */}
+        {step === 'submit' && (
+          <div className="flex-1 flex flex-col items-center justify-center text-center max-w-lg mx-auto py-12 lg:py-24 animate-in zoom-in-95 duration-500">
+            <div className="w-24 h-24 bg-green-100 text-green-600 rounded-full flex items-center justify-center text-5xl mb-6 shadow-sm border border-green-200">
+              ✓
+            </div>
+            <h1 className="text-3xl font-serif text-green-950 mb-3">Submitted for Review</h1>
+            <p className="text-stone-600 font-medium mb-6">Thank you, Bipin! Your listing application has been securely submitted to the YATREN team.</p>
+            
+            <div className="w-full bg-white border border-stone-200 rounded-xl p-5 mb-8 text-left shadow-sm">
+              <div className="flex justify-between items-center mb-2">
+                <span className="text-xs font-bold text-stone-500 uppercase tracking-wider">Application ID</span>
+                <span className="text-sm font-mono font-bold text-stone-900">JHE-APP-9204</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-xs font-bold text-stone-500 uppercase tracking-wider">Status</span>
+                <span className="text-xs font-bold text-blue-700 bg-blue-50 px-2 py-1 rounded border border-blue-200">Under Review</span>
+              </div>
+            </div>
+            
+            <p className="text-sm text-stone-500 mb-8">We will notify you via email and in-app notification once the review is complete or if changes are required.</p>
+            
+            <button onClick={() => onNavigate('/profile')} className="w-full bg-green-700 hover:bg-green-800 text-white font-bold py-4 rounded-xl shadow-lg transition-colors">
+              Go to Host Dashboard
+            </button>
+          </div>
+        )}
+      </main>
+
+      {/* Bottom Sticky Action Bar (Wizard Controls) */}
+      {step !== 'entry' && step !== 'submit' && (
+        <div className="sticky bottom-0 bg-white border-t border-stone-200 p-4 md:px-8 shadow-[0_-4px_10px_rgba(0,0,0,0.05)] z-40">
+          <div className="max-w-6xl mx-auto flex justify-between items-center">
+            <button 
+              onClick={() => {
+                if (currentStepIndex > 0) handleNext(steps[currentStepIndex - 1].id)
+                else handleNext('entry')
+              }}
+              className="text-sm font-bold text-stone-600 px-4 py-2 hover:bg-stone-100 rounded-lg transition-colors"
+            >
+              Back
+            </button>
+            
+            {step === 'review' ? (
+              <button 
+                onClick={() => handleNext('submit')}
+                className="bg-green-700 text-white font-bold px-8 py-3 rounded-xl shadow-sm hover:bg-green-800 transition-colors"
+              >
+                Submit for Verification
+              </button>
+            ) : (
+              <button 
+                onClick={() => handleNext(steps[currentStepIndex + 1].id)}
+                className="bg-stone-900 text-white font-bold px-8 py-3 rounded-xl shadow-sm hover:bg-stone-800 transition-colors"
+              >
+                Continue
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+    </div>
+  )
+}
