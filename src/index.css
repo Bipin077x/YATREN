@@ -1,0 +1,843 @@
+@import 'tailwindcss';
+@import 'leaflet/dist/leaflet.css';
+
+@theme {
+  --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+
+  --color-forest-950: #0a1f14;
+  --color-forest-900: #1a3d2b;
+  --color-forest-800: #1e4d32;
+  --color-forest-700: #245c3a;
+  --color-forest-600: #2d6b44;
+  --color-forest-500: #3d7a55;
+  --color-beige-50: #faf8f4;
+  --color-beige-100: #f5f0e8;
+  --color-beige-200: #ebe4d6;
+  --color-earth-600: #6b5344;
+  --color-earth-700: #5a4538;
+  --color-earth-800: #4a382e;
+  --color-gold-400: #c4a35a;
+  --color-gold-500: #b8923f;
+  --color-sos-500: #dc2626;
+  --color-sos-600: #b91c1c;
+  --color-sos-700: #991b1b;
+
+  --radius-navbar: 16px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+@keyframes sos-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(220, 38, 38, 0);
+  }
+}
+
+@keyframes sos-pulse-hover {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(220, 38, 38, 0);
+  }
+}
+
+.sos-pulse {
+  animation: sos-pulse 2.5s ease-in-out infinite;
+}
+
+.sos-pulse:hover {
+  animation: sos-pulse-hover 1.8s ease-in-out infinite;
+}
+
+/* Hero animations */
+@keyframes hero-bg-zoom {
+  0% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(1.08);
+  }
+}
+
+@keyframes hero-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hero-dropdown-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hero-badge-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.hero-bg-zoom {
+  animation: hero-bg-zoom 28s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.animate-hero-fade-up {
+  animation: hero-fade-up 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animation-delay-100 {
+  animation-delay: 0.1s;
+}
+
+.animation-delay-200 {
+  animation-delay: 0.2s;
+}
+
+.animation-delay-300 {
+  animation-delay: 0.45s;
+}
+
+.animation-delay-400 {
+  animation-delay: 0.65s;
+}
+
+.animate-hero-dropdown {
+  animation: hero-dropdown-in 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-hero-badge {
+  animation:
+    hero-fade-up 1s cubic-bezier(0.22, 1, 0.36, 1) 0.8s both,
+    hero-badge-float 4s ease-in-out 1.8s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-bg-zoom {
+    animation: none;
+  }
+
+  .animate-hero-fade-up,
+  .animate-hero-dropdown,
+  .animate-hero-badge {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .destination-card:hover {
+    transform: none;
+  }
+
+  .destination-card img {
+    transform: none !important;
+  }
+}
+
+/* Trending destinations carousel */
+.trending-carousel {
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+}
+
+.trending-carousel::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes heart-bounce {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.25);
+  }
+  65% {
+    transform: scale(0.92);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-heart-bounce {
+  animation: heart-bounce 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.destination-explore-link {
+  opacity: 0.75;
+}
+
+.group:hover .destination-explore-link {
+  opacity: 1;
+}
+
+/* Experience Jharkhand cards */
+.experience-card {
+  transition:
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: 0 4px 24px rgba(26, 61, 43, 0.08);
+}
+
+.experience-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 20px 48px rgba(26, 61, 43, 0.16);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .experience-card,
+  .experience-card:hover {
+    transform: none;
+    transition: none;
+  }
+
+  .experience-card img {
+    transform: none !important;
+  }
+}
+
+/* GIS map preview */
+.leaflet-container {
+  font-family: var(--font-sans);
+  background: #e8efe6;
+}
+
+.leaflet-control-attribution {
+  font-size: 10px;
+  background: rgba(255, 255, 255, 0.78) !important;
+}
+
+.gis-marker {
+  background: transparent;
+  border: none;
+}
+
+.gis-marker-pin {
+  display: flex;
+  height: 34px;
+  width: 34px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: white;
+  box-shadow: 0 6px 16px rgba(26, 61, 43, 0.18);
+  border: 2px solid var(--marker-color);
+  font-size: 15px;
+  line-height: 1;
+}
+
+.gis-selection-marker {
+  background: transparent;
+  border: none;
+}
+
+.gis-selection-pin {
+  display: flex;
+  height: 36px;
+  width: 36px;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  filter: drop-shadow(0 6px 10px rgba(26, 61, 43, 0.28));
+}
+
+/* AI Trip Planner */
+.ai-budget-slider {
+  appearance: none;
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ebe4d6 0%, #245c3a 50%, #c4a35a 100%);
+  outline: none;
+}
+
+.ai-budget-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #1a3d2b;
+  border: 3px solid #fff;
+  box-shadow: 0 2px 10px rgba(26, 61, 43, 0.25);
+  cursor: pointer;
+}
+
+.ai-budget-slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #1a3d2b;
+  border: 3px solid #fff;
+  box-shadow: 0 2px 10px rgba(26, 61, 43, 0.25);
+  cursor: pointer;
+}
+
+@keyframes ai-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ai-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ai-pulse {
+  0%,
+  100% {
+    opacity: 0.4;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+@keyframes ai-route-draw {
+  from {
+    stroke-dashoffset: 80;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.animate-ai-card {
+  animation: ai-card-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-ai-fade {
+  animation: ai-fade-in 0.5s ease both;
+}
+
+.ai-pulse-dot {
+  animation: ai-pulse 1s ease-in-out infinite;
+}
+
+.ai-route-line {
+  animation: ai-route-draw 1.2s ease both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-ai-card,
+  .animate-ai-fade,
+  .ai-pulse-dot,
+  .ai-route-line {
+    animation: none;
+  }
+}
+
+/* Culture & Heritage */
+.culture-carousel {
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.culture-carousel::-webkit-scrollbar {
+  display: none;
+}
+
+.culture-carousel > * {
+  scroll-snap-align: start;
+}
+
+.culture-card {
+  transition:
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.culture-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 18px 40px rgba(43, 26, 18, 0.14);
+}
+
+.culture-cta {
+  opacity: 0.82;
+}
+
+.culture-card:hover .culture-cta {
+  opacity: 1;
+}
+
+@keyframes culture-motif-shift {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-6px);
+  }
+}
+
+.culture-motif {
+  animation: culture-motif-shift 8s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .culture-card,
+  .culture-card:hover {
+    transform: none;
+  }
+
+  .culture-card img {
+    transform: none !important;
+  }
+
+  .culture-motif {
+    animation: none;
+  }
+}
+
+/* Local Experiences */
+.local-carousel {
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.local-carousel::-webkit-scrollbar {
+  display: none;
+}
+
+.local-carousel > * {
+  scroll-snap-align: start;
+}
+
+.local-card {
+  transition:
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.local-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 16px 40px rgba(43, 26, 18, 0.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .local-card,
+  .local-card:hover {
+    transform: none;
+  }
+
+  .local-card img {
+    transform: none !important;
+  }
+}
+
+/* Marketplace */
+.marketplace-carousel {
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.marketplace-carousel::-webkit-scrollbar {
+  display: none;
+}
+
+.marketplace-carousel > * {
+  scroll-snap-align: start;
+}
+
+.marketplace-card {
+  transition:
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.marketplace-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 16px 40px rgba(43, 26, 18, 0.14);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marketplace-card,
+  .marketplace-card:hover {
+    transform: none;
+  }
+
+  .marketplace-card img {
+    transform: none !important;
+  }
+}
+
+/* ── My Trips Highlight ────────────────────────────────────────────────────── */
+
+/* Route line draws progressively */
+@keyframes trips-route-draw {
+  from {
+    stroke-dashoffset: 400;
+    opacity: 0;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+/* Destination pins animate into position */
+@keyframes trips-pin-in {
+  0% {
+    opacity: 0;
+    transform: scale(0) translateY(-6px);
+  }
+  60% {
+    transform: scale(1.25) translateY(-2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* AI card gently appears */
+@keyframes trips-ai-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Trip card lift on hover */
+.trip-card {
+  transition:
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.trip-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 24px 60px rgba(26, 61, 43, 0.14);
+}
+
+/* Route draw class */
+.trips-route-draw {
+  stroke-dasharray: 400;
+  animation: trips-route-draw 1.6s cubic-bezier(0.22, 1, 0.36, 1) 0.4s both;
+}
+
+/* Pin animation with staggered delays */
+.trips-pin-in {
+  animation: trips-pin-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.trips-pin-delay-0 { animation-delay: 0.5s; }
+.trips-pin-delay-1 { animation-delay: 0.75s; }
+.trips-pin-delay-2 { animation-delay: 1.0s; }
+.trips-pin-delay-3 { animation-delay: 1.25s; }
+
+/* AI optimization card animation */
+.trips-ai-card-in {
+  animation: trips-ai-card-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Timeline connector line */
+.trips-timeline-connector {
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trips-route-draw,
+  .trips-pin-in,
+  .trips-ai-card-in {
+    animation: none;
+    opacity: 1;
+    stroke-dashoffset: 0;
+    transform: none;
+  }
+
+  .trip-card,
+  .trip-card:hover {
+    transform: none;
+    transition: none;
+  }
+}
+
+/* ── Final CTA & Footer ──────────────────────────────────────────────────── */
+
+@keyframes cta-pin-float {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+    opacity: 0.7;
+  }
+  50% {
+    transform: translateY(-8px) scale(1.08);
+    opacity: 1;
+  }
+}
+
+.cta-pin-float {
+  animation: cta-pin-float 4s ease-in-out infinite;
+}
+
+.cta-pin-delay-0 { animation-delay: 0s; }
+.cta-pin-delay-1 { animation-delay: 0.8s; }
+.cta-pin-delay-2 { animation-delay: 1.6s; }
+.cta-pin-delay-3 { animation-delay: 2.4s; }
+.cta-pin-delay-4 { animation-delay: 3.2s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cta-pin-float {
+    animation: none;
+    opacity: 0.7;
+  }
+}
+
+/* ── Explore / GIS Map Page ───────────────────────────────────────────────── */
+
+@keyframes explore-popup-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes explore-route-in {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.explore-popup-in {
+  animation: explore-popup-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.explore-route-strip-in {
+  animation: explore-route-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.explore-card {
+  transition:
+    transform 250ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 250ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 250ms ease;
+}
+
+.explore-card:hover {
+  transform: translateY(-2px);
+}
+
+/* Town chip on Leaflet map */
+.gis-town-label {
+  background: transparent;
+  border: none;
+}
+
+.gis-town-chip {
+  display: inline-block;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(26, 61, 43, 0.15);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #1a3d2b;
+  white-space: nowrap;
+  backdrop-filter: blur(4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .explore-popup-in,
+  .explore-route-strip-in {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .explore-card,
+  .explore-card:hover {
+    transform: none;
+  }
+}
+
+/* ── AI Trip Planner Page ─────────────────────────────────────────────────── */
+
+@keyframes ai-pulse-glow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(196, 163, 90, 0);
+  }
+  50% {
+    box-shadow: 0 0 20px 5px rgba(196, 163, 90, 0.4);
+  }
+}
+
+.ai-pulse {
+  animation: ai-pulse-glow 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.ai-budget-slider {
+  -webkit-appearance: none;
+  width: 100%;
+  height: 6px;
+  background: #ebe4d6;
+  border-radius: 999px;
+  outline: none;
+}
+
+.ai-budget-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #1a3d2b;
+  cursor: pointer;
+  border: 4px solid white;
+  box-shadow: 0 2px 6px rgba(26,61,43,0.3);
+  transition: transform 0.1s ease;
+}
+
+.ai-budget-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.1);
+}
+
+.ai-budget-slider::-webkit-slider-thumb:active {
+  background: #c4a35a;
+}
+
+
+
+/* "?"? Admin Workspace Cinematic Recovery Tokens "?"?"?"?"?"?"?"?"?"?"?"?"?"?"?"?"?"?"?"?"?"?"?"?"?"?"?"?"?"?"?"?"?"?"?"?"?"?"?"?"?"?"?"?"?"?"? */
+
+/* Standard Cinematic Easing and Timing */
+.admin-transition {
+  transition: all 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Staggered Content Reveal System */
+@keyframes admin-fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-admin-fade-in {
+  animation: admin-fade-in-up 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.delay-100 { animation-delay: 100ms; }
+.delay-150 { animation-delay: 150ms; }
+.delay-200 { animation-delay: 200ms; }
+.delay-250 { animation-delay: 250ms; }
+.delay-300 { animation-delay: 300ms; }
+.delay-400 { animation-delay: 400ms; }
+.delay-500 { animation-delay: 500ms; }
+
+/* Admin Cards with Cinematic Lift */
+.admin-card {
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 320ms cubic-bezier(0.22, 1, 0.36, 1), border-color 320ms ease;
+  background: white;
+  border: 1px solid #e5e7eb;
+}
+
+.admin-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 30px rgba(26, 61, 43, 0.08);
+  border-color: #d1d5db;
+}
+
+/* Interactive Admin Rows */
+.admin-row {
+  transition: background-color 200ms ease, transform 200ms ease;
+}
+
+.admin-row:hover {
+  background-color: #f8fafc;
+  transform: translateX(4px);
+}
+
+/* Cinematic Buttons */
+.admin-button {
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms ease;
+}
+
+.admin-button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(26, 61, 43, 0.15);
+}
+
+.admin-button:active {
+  transform: translateY(1px) scale(0.98);
+  box-shadow: 0 2px 4px rgba(26, 61, 43, 0.1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-admin-fade-in {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+  .admin-card:hover, .admin-row:hover, .admin-button:hover, .admin-button:active {
+    transform: none;
+  }
+}

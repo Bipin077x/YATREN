@@ -1,0 +1,148 @@
+name: Jharkhand Explorer CI/CD Pipeline
+
+on:
+  push:
+    branches: [ "main", "staging" ]
+  pull_request:
+    branches: [ "main" ]
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
+jobs:
+  # ----------------------------------------------------
+  # Security & Linting
+  # ----------------------------------------------------
+  security-and-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Secret Scanning (TruffleHog)
+        uses: trufflesecurity/trufflehog@main
+        with:
+          path: ./
+          base: ${{ github.event.repository.default_branch }}
+          head: HEAD
+          extra_args: --debug --only-verified
+
+      - name: Backend - Install Dependencies & Audit
+        working-directory: ./server
+        run: |
+          npm ci
+          npm audit --audit-level=high
+
+      - name: Frontend - Install Dependencies & Audit
+        run: |
+          npm ci
+          npm audit --audit-level=high
+
+  # ----------------------------------------------------
+  # Backend Testing
+  # ----------------------------------------------------
+  backend-test:
+    needs: security-and-lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          
+      - name: Install Dependencies
+        working-directory: ./server
+        run: npm ci
+          
+      - name: Generate Prisma Client
+        working-directory: ./server
+        run: npx prisma generate
+          
+      - name: Run Unit Tests
+        working-directory: ./server
+        run: npm run test:unit
+          
+      - name: Run E2E API Tests
+        working-directory: ./server
+        run: npm run test:e2e
+
+  # ----------------------------------------------------
+  # Docker Build & Scan
+  # ----------------------------------------------------
+  docker-build:
+    needs: backend-test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      security-events: write # for Trivy
+    
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # Backend Image
+      - name: Build Backend Image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./server
+          push: false
+          load: true
+          tags: yatren-backend:test
+
+      - name: Scan Backend Image (Trivy)
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: 'yatren-backend:test'
+          format: 'table'
+          exit-code: '1'
+          ignore-unfixed: true
+          vuln-type: 'os,library'
+          severity: 'CRITICAL,HIGH'
+
+      # Frontend Image
+      - name: Build Frontend Image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: false
+          load: true
+          tags: yatren-frontend:test
+
+      - name: Scan Frontend Image (Trivy)
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: 'yatren-frontend:test'
+          format: 'table'
+          exit-code: '1'
+          ignore-unfixed: true
+          vuln-type: 'os,library'
+          severity: 'CRITICAL,HIGH'
+
+      # Optional: Push to registry if on main branch
+      # - name: Log in to the Container registry
+      #   if: github.ref == 'refs/heads/main'
+      #   uses: docker/login-action@v3
+      #   with:
+      #     registry: ${{ env.REGISTRY }}
+      #     username: ${{ github.actor }}
+      #     password: ${{ secrets.GITHUB_TOKEN }}
+      #
+      # - name: Push Images
+      #   if: github.ref == 'refs/heads/main'
+      #   run: |
+      #     docker tag yatren-backend:test ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-backend:latest
+      #     docker push ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-backend:latest
+      #     docker tag yatren-frontend:test ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-frontend:latest
+      #     docker push ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-frontend:latest

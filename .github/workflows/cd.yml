@@ -1,0 +1,69 @@
+name: CD Pipeline
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Environment to deploy to'
+        required: true
+        default: 'staging'
+        type: choice
+        options:
+        - staging
+        - production
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ github.event.inputs.environment || 'production' }}
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+
+    - name: Use Node.js
+      uses: actions/setup-node@v3
+      with:
+        node-version: 18.x
+        cache: 'npm'
+
+    - name: Check Database Connectivity & Production Config
+      run: |
+        if [ -z "${{ secrets.DATABASE_URL }}" ]; then
+          echo "DATABASE_URL is missing. Halting deployment."
+          exit 1
+        fi
+        echo "Configuration checks passed."
+
+    - name: Install Dependencies
+      run: |
+        npm ci
+        cd server && npm ci
+
+    - name: Build Application
+      run: |
+        npm run build
+        cd server && npm run build
+
+    - name: Deploy Frontend
+      run: |
+        echo "Deploying frontend to hosting provider..."
+        # Example: npx vercel --prod --token ${{ secrets.VERCEL_TOKEN }}
+
+    - name: Deploy Backend
+      run: |
+        echo "Deploying backend..."
+        # Provider-specific deployment steps here
+
+    - name: Run Database Migrations
+      run: |
+        echo "Running Prisma Migrations against Production/Staging..."
+        cd server
+        DATABASE_URL=${{ secrets.DATABASE_URL }} npx prisma migrate deploy
+
+    - name: Smoke Test Health Endpoint
+      run: |
+        echo "Verifying health endpoint..."
+        # curl --fail https://api.yourdomain.com/health
