@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { api } from '../../lib/api';
+import { localExperienceApi } from '../../services/api/localExperiences';
 
 export interface AdminExperiencesPageProps {
   onNavigate: (href: string) => void
@@ -37,7 +38,7 @@ export function AdminExperiencesPage({ onNavigate }: AdminExperiencesPageProps) 
   const fetchExperiences = async () => {
     try {
       setLoading(true);
-      const res = await api.get('/admin/experiences');
+      const res = await localExperienceApi.list({ limit: 100 });
       setExperiences(res.data || []);
     } catch (err) {
       console.error(err);
@@ -273,11 +274,11 @@ export function AdminExperiencesPage({ onNavigate }: AdminExperiencesPageProps) 
               </div>
               <div className="bg-white p-4 rounded-xl border border-stone-200 shadow-sm flex flex-col justify-between">
                 <span className="text-stone-500 text-xs font-medium uppercase tracking-wider mb-1">🟢 Active</span>
-                <span className="text-2xl font-serif text-green-950">{experiences.filter(e => e.status === 'PUBLISHED').length}</span>
+                <span className="text-2xl font-serif text-green-950">{experiences.filter(e => e.is_published).length}</span>
               </div>
               <div className="bg-white p-4 rounded-xl border border-yellow-200 shadow-sm flex flex-col justify-between bg-yellow-50/50">
                 <span className="text-yellow-700 text-xs font-medium uppercase tracking-wider mb-1">🟡 Drafts</span>
-                <span className="text-2xl font-serif text-yellow-900">{experiences.filter(e => e.status === 'DRAFT').length}</span>
+                <span className="text-2xl font-serif text-yellow-900">{experiences.filter(e => !e.is_published).length}</span>
               </div>
               <div className="bg-white p-4 rounded-xl border border-stone-200 shadow-sm flex flex-col justify-between">
                 <span className="text-stone-500 text-xs font-medium uppercase tracking-wider mb-1">👥 Active Hosts</span>
@@ -367,27 +368,27 @@ export function AdminExperiencesPage({ onNavigate }: AdminExperiencesPageProps) 
                       ) : experiences.map((exp) => (
                         <tr key={exp.id} className="hover:bg-stone-50 transition-colors">
                           <td className="px-4 py-3 font-medium text-stone-900 cursor-pointer hover:text-green-700" onClick={() => setSelectedExperience(exp.id)}>{exp.name}</td>
-                          <td className="px-4 py-3">Host</td>
-                          <td className="px-4 py-3 text-stone-600">Experience</td>
-                          <td className="px-4 py-3">{exp.destination?.name || 'Unknown'}</td>
+                          <td className="px-4 py-3">{exp.host_name || 'N/A'}</td>
+                          <td className="px-4 py-3 text-stone-600">{exp.category}</td>
+                          <td className="px-4 py-3">{exp.location}, {exp.district}</td>
                           <td className="px-4 py-3 text-right">₹{exp.price}</td>
-                          <td className="px-4 py-3 text-right">—</td>
+                          <td className="px-4 py-3 text-right">{exp.review_count > 0 ? exp.rating.toFixed(1) : '—'}</td>
                           <td className="px-4 py-3">
-                            <span className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-medium border ${exp.status === 'PUBLISHED' ? 'bg-green-50 text-green-700 border-green-200/50' : 'bg-yellow-50 text-yellow-700 border-yellow-200/50'}`}>
-                              <span className={`w-1.5 h-1.5 rounded-full ${exp.status === 'PUBLISHED' ? 'bg-green-500' : 'bg-yellow-500'}`}></span> {exp.status}
+                            <span className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-xs font-medium border ${exp.is_published ? 'bg-green-50 text-green-700 border-green-200/50' : 'bg-yellow-50 text-yellow-700 border-yellow-200/50'}`}>
+                              <span className={`w-1.5 h-1.5 rounded-full ${exp.is_published ? 'bg-green-500' : 'bg-yellow-500'}`}></span> {exp.is_published ? 'PUBLISHED' : 'DRAFT'}
                             </span>
                           </td>
                           <td className="px-4 py-3">
                             <span className="inline-flex items-center gap-1 text-stone-500 font-medium text-xs">
-                              —
+                              {exp.is_recommended ? 'Verified' : 'Pending'}
                             </span>
                           </td>
                           <td className="px-4 py-3 text-right">
                             <div className="flex justify-end gap-2">
-                              {exp.status === 'DRAFT' && (
+                              {!exp.is_published && (
                                 <button className="text-green-700 hover:text-green-800 font-medium text-xs px-2 py-1 bg-green-50 rounded" onClick={() => handlePublish(exp.id)}>Publish</button>
                               )}
-                              {exp.status === 'PUBLISHED' && (
+                              {exp.is_published && (
                                 <button className="text-stone-500 hover:text-stone-700 font-medium text-xs px-2 py-1 bg-stone-100 rounded" onClick={() => handleUnpublish(exp.id)}>Unpublish</button>
                               )}
                               <button className="text-stone-500 hover:text-stone-700 font-medium text-xs px-2 py-1 bg-stone-100 rounded">⋯</button>

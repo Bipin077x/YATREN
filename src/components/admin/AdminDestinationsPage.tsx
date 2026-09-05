@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { api } from '../../lib/api';
 import { MapCanvas } from '../gis/MapCanvas';
 import { YatrenMap } from '../map/YatrenMap';
+import { destinationService } from '../../services/destinationService';
+import type { Destination } from '../../data/destinations';
 
 export interface AdminDestinationsPageProps {
   onNavigate: (href: string) => void
@@ -11,7 +13,7 @@ type ViewState = 'list' | 'add' | 'edit'
 
 export function AdminDestinationsPage({ onNavigate }: AdminDestinationsPageProps) {
   const [viewState, setViewState] = useState<ViewState>('list')
-  const [editingId, setEditingId] = useState<number | null>(null)
+  const [editingId, setEditingId] = useState<string | null>(null)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [destinations, setDestinations] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -26,9 +28,7 @@ export function AdminDestinationsPage({ onNavigate }: AdminDestinationsPageProps
   const fetchDestinations = async () => {
     try {
       setLoading(true);
-      const { supabase } = await import('../../lib/supabase');
-      const { data, error } = await supabase.from('Yatren').select('*').order('name');
-      if (error) throw error;
+      const data = destinationService.getAllDestinations().sort((a, b) => a.name.localeCompare(b.name));
       setDestinations(data || []);
     } catch (err) {
       console.error(err);
@@ -139,35 +139,33 @@ export function AdminDestinationsPage({ onNavigate }: AdminDestinationsPageProps
 
     try {
       setIsSaving(true);
-      const { supabase } = await import('../../lib/supabase');
       
       const slug = formData.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
 
-      const payload = {
+      const payload: Destination = {
+        id: editingId || `dest-${Date.now()}`,
         name: formData.name,
         slug: slug,
         description: formData.description,
-        category: formData.category || null,
-        district: formData.district || null,
+        category: formData.category || 'Other',
+        district: formData.district || '',
         state: formData.state,
-        latitude: parsedLat,
-        longitude: parsedLng,
-        best_time_to_visit: formData.best_time_to_visit || null,
-        entry_fee: formData.entry_fee || null,
-        opening_hours: formData.opening_hours || null,
-        image_url: formData.image_url || null,
-        image_source: formData.image_source || null,
-        image_status: formData.image_status,
-        admin_image_url: formData.admin_image_url || null,
-        is_published: viewState === 'edit' ? undefined : false // New default
+        latitude: parsedLat || 0,
+        longitude: parsedLng || 0,
+        best_time_to_visit: formData.best_time_to_visit || '',
+        entry_fee: formData.entry_fee || '',
+        opening_hours: formData.opening_hours || '',
+        image_url: formData.image_url || formData.admin_image_url || '',
+        image_source: formData.image_source || '',
+        image_status: formData.image_status || 'AUTO',
+        admin_image_url: formData.admin_image_url || '',
+        is_published: viewState === 'edit' ? (destinations.find(d => d.id === editingId)?.is_published || false) : false
       };
 
       if (viewState === 'edit' && editingId) {
-        const { error } = await supabase.from('Yatren').update(payload).eq('id', editingId);
-        if (error) throw error;
+        destinationService.updateDestination(editingId, payload);
       } else {
-        const { error } = await supabase.from('Yatren').insert([payload]);
-        if (error) throw error;
+        destinationService.addDestination(payload);
       }
       setViewState('list');
       setEditingId(null);
@@ -249,10 +247,9 @@ export function AdminDestinationsPage({ onNavigate }: AdminDestinationsPageProps
     setFormData(prev => ({...prev, latitude: lat.toFixed(4), longitude: lng.toFixed(4)}));
   };
 
-  const handlePublish = async (id: number, isPublished: boolean) => {
+  const handlePublish = async (id: string, isPublished: boolean) => {
     try {
-      const { supabase } = await import('../../lib/supabase');
-      await supabase.from('Yatren').update({ is_published: !isPublished }).eq('id', id);
+      destinationService.updateDestination(id, { is_published: !isPublished });
       fetchDestinations();
     } catch (err) {
       console.error(err);
@@ -260,25 +257,12 @@ export function AdminDestinationsPage({ onNavigate }: AdminDestinationsPageProps
     }
   };
 
-  const handleDelete = async (id: number) => {
+  const handleDelete = async (id: string) => {
     if (!window.confirm('Are you sure you want to delete this destination? This action cannot be undone.')) return;
     
     try {
-      const { supabase } = await import('../../lib/supabase');
-      
-      // Safety Checks
-      const [bookings, reviews] = await Promise.all([
-        supabase.from('Booking').select('id', { count: 'exact', head: true }).eq('resource_id', id.toString()),
-        supabase.from('Review').select('id', { count: 'exact', head: true }).eq('destination_id', id)
-      ]);
-
-      if ((bookings.count && bookings.count > 0) || (reviews.count && reviews.count > 0)) {
-        alert('Cannot delete: This destination is referenced by existing bookings or reviews. Please unpublish it instead to preserve customer records.');
-        return;
-      }
-
-      const { error } = await supabase.from('Yatren').delete().eq('id', id);
-      if (error) throw error;
+      const success = destinationService.deleteDestination(id);
+      if (!success) throw new Error('Failed to delete');
       
       alert('Destination successfully deleted.');
       fetchDestinations();

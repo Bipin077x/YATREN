@@ -17,6 +17,7 @@ const AiPlannerPage = lazy(() => import('./components/planner').then(m => ({ def
 const EcoTourismPage = lazy(() => import('./components/eco-tourism').then(m => ({ default: m.EcoTourismPage })))
 const EcoStayDetailsPage = lazy(() => import('./components/eco-tourism').then(m => ({ default: m.EcoStayDetailsPage })))
 const EcoStaysPage = lazy(() => import('./components/eco-stays').then(m => ({ default: m.EcoStaysPage })))
+const StayDetailsPage = lazy(() => import('./components/eco-stays').then(m => ({ default: m.StayDetailsPage })))
 const CultureHeritagePage = lazy(() => import('./components/culture').then(m => ({ default: m.CultureHeritagePage })))
 const HeritageDetailsPage = lazy(() => import('./components/culture').then(m => ({ default: m.HeritageDetailsPage })))
 const LocalExperiencesPage = lazy(() => import('./components/local-experiences').then(m => ({ default: m.LocalExperiencesPage })))
@@ -70,7 +71,7 @@ const ExplorePage = lazy(() => import('./components/explore').then(m => ({ defau
 
 function App() {
   const [activeItem, setActiveItem] = useState<NavItemId>('home')
-  const [page, setPage] = useState<'home' | 'dashboard' | 'explore' | 'ai-planner' | 'eco-tourism' | 'culture' | 'local-experiences' | 'eco-stays' | 'marketplace' | 'my-trips' | 'saved' | 'destination' | 'experience-details' | 'product-details' | 'checkout' | 'profile' | 'notifications' | 'sos' | 'auth' | 'admin' | 'admin-verification' | 'admin-safety' | 'admin-finance' | 'admin-content' | 'admin-destinations' | 'admin-experiences' | 'admin-marketplace' | 'admin-culture' | 'admin-eco' | 'admin-eco-stays' | 'admin-users' | 'admin-reviews' | 'admin-analytics' | 'admin-sos' | 'eco-stay-details' | 'heritage-details' | 'admin-notifications' | 'admin-ai' | 'admin-bookings' | 'admin-support' | 'admin-disputes' | 'admin-system' | 'admin-settings' | 'admin-seo' | 'admin-a11y' | 'admin-localization' | 'admin-privacy' | 'admin-audit' | 'admin-documents' | 'host-onboarding' | 'host-dashboard' | 'artisan-dashboard' | 'none'>('home')
+  const [page, setPage] = useState<'home' | 'dashboard' | 'explore' | 'ai-planner' | 'eco-tourism' | 'culture' | 'local-experiences' | 'eco-stays' | 'stay-details' | 'marketplace' | 'my-trips' | 'saved' | 'destination' | 'experience-details' | 'product-details' | 'checkout' | 'profile' | 'notifications' | 'sos' | 'auth' | 'admin' | 'admin-verification' | 'admin-safety' | 'admin-finance' | 'admin-content' | 'admin-destinations' | 'admin-experiences' | 'admin-marketplace' | 'admin-culture' | 'admin-eco' | 'admin-eco-stays' | 'admin-users' | 'admin-reviews' | 'admin-analytics' | 'admin-sos' | 'eco-stay-details' | 'heritage-details' | 'admin-notifications' | 'admin-ai' | 'admin-bookings' | 'admin-support' | 'admin-disputes' | 'admin-system' | 'admin-settings' | 'admin-seo' | 'admin-a11y' | 'admin-localization' | 'admin-privacy' | 'admin-audit' | 'admin-documents' | 'host-onboarding' | 'host-dashboard' | 'artisan-dashboard' | 'none'>('home')
   const [navParams, setNavParams] = useState<Record<string, string>>({})
   const [session, setSession] = useState<Session | null>(null)
 
@@ -108,6 +109,7 @@ function App() {
       'culture-heritage': 'culture',
       'local-experiences': 'local-experiences',
       'eco-stays': 'eco-stays',
+      'stay-details': 'eco-stays',
       marketplace: 'marketplace',
       'my-trips': 'my-trips',
       saved: 'saved',
@@ -152,6 +154,9 @@ function App() {
     } else if (match === 'eco-stays') {
       setPage('eco-stays')
       window.scrollTo({ top: 0 })
+    } else if (match === 'stay-details') {
+      setPage('stay-details')
+      window.scrollTo({ top: 0 })
     } else if (match === 'marketplace') {
       setPage('marketplace')
       window.scrollTo({ top: 0 })
@@ -164,9 +169,11 @@ function App() {
     } else if (match === 'destination') {
       setPage('destination')
       window.scrollTo({ top: 0 })
-    } else if (match === 'experience-details') {
-      setPage('experience-details')
-      window.scrollTo({ top: 0 })
+    } else if (match.startsWith('local-experiences/')) {
+      const slug = match.split('/')[1];
+      setNavParams({ ...params, id: slug });
+      setPage('experience-details');
+      window.scrollTo({ top: 0 });
     } else if (match === 'product-details') {
       setPage('product-details')
       window.scrollTo({ top: 0 })
@@ -317,6 +324,8 @@ function App() {
         <LocalExperiencesPage onNavigate={handleNavigate} />
       ) : page === 'eco-stays' ? (
         <EcoStaysPage onNavigate={handleNavigate} />
+      ) : page === 'stay-details' ? (
+        <StayDetailsPage onNavigate={handleNavigate} id={navParams.id} />
       ) : page === 'marketplace' ? (
         <MarketplacePage onNavigate={handleNavigate} />
       ) : page === 'my-trips' ? (

@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { Reveal } from '../ui/Reveal';
-import { getValidImageUrl, FALLBACK_IMAGE } from '../../lib/imageUtils';
+import { getDestinationImage, getFallbackGradient } from '../../utils/imageHandler';
+import { destinationService } from '../../services/destinationService';
+import type { Destination } from '../../data/destinations';
 
 export interface ExplorePageProps {
   onNavigate: (href: string) => void
@@ -8,13 +10,13 @@ export interface ExplorePageProps {
 
 type PanelView = 'search' | 'filters' | 'results' | 'details' | 'directions'
 type LocationMode = 'manual' | 'map'
-type SelectedFeature = { 
+type SelectedFeature = Destination | { 
   id: string, 
   name: string, 
   category: string, 
-  lat: string, 
-  lng: string, 
-  rating?: string, 
+  latitude?: string, 
+  longitude?: string, 
+  rating?: number, 
   eco?: string, 
   verified: boolean, 
   admin_image_url?: string, 
@@ -118,8 +120,8 @@ export function ExplorePage({ onNavigate }: ExplorePageProps) {
     setPanelView('results');
   }
 
-  const [destinations, setDestinations] = useState<any[]>([]);
-  const [loadingDestinations, setLoadingDestinations] = useState(true);
+  const [destinations, setDestinations] = useState<Destination[]>([]);
+  const [loadingDestinations, setLoadingDestinations] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [favorites, setFavorites] = useState<Set<string>>(new Set());
   const [savingFavoriteId, setSavingFavoriteId] = useState<string | null>(null);
@@ -149,44 +151,44 @@ export function ExplorePage({ onNavigate }: ExplorePageProps) {
   }, []);
 
   useEffect(() => {
-    async function fetchDestinations() {
+    function loadDestinations() {
       setLoadingDestinations(true);
       try {
-        setFetchError(null);
-        const { supabase } = await import('../../lib/supabase');
-        
-        let query = supabase.from('Yatren').select('*');
+        let results = destinationService.getAllPublished();
         
         if (filterDistrict && filterDistrict !== 'All Districts') {
-          query = query.eq('district', filterDistrict);
+          results = results.filter(d => d.district === filterDistrict);
         }
         
         if (filterCategory && filterCategory !== 'All Categories') {
-          query = query.contains('categories', [filterCategory]);
+          results = results.filter(d => d.category === filterCategory);
         }
         
         if (searchQuery) {
-          query = query.ilike('name', `%${searchQuery}%`);
+          const q = searchQuery.toLowerCase();
+          results = results.filter(d => 
+            d.name.toLowerCase().includes(q) || 
+            d.district.toLowerCase().includes(q) || 
+            d.category.toLowerCase().includes(q)
+          );
         }
         
-        const { data, error } = await query;
-        if (error) throw error;
-        
-        setDestinations(Array.isArray(data) ? data : []);
+        setDestinations(results);
       } catch (error: any) {
-        console.error("Error fetching destinations:", error);
-        setFetchError(error.message || "Failed to load destinations from Supabase.");
+        setFetchError("Failed to load local destinations.");
       } finally {
         setLoadingDestinations(false);
       }
     }
     
-    // Debounce the fetch slightly for search typing
     const timeoutId = setTimeout(() => {
-      fetchDestinations();
-    }, 300);
+      loadDestinations();
+    }, 150);
     return () => clearTimeout(timeoutId);
   }, [searchQuery, filterDistrict, filterCategory]);
+
+  const uniqueDistricts = ['All Districts', ...destinationService.getUniqueDistricts()];
+  const uniqueCategories = ['All Categories', ...destinationService.getUniqueCategories()];
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -292,7 +294,7 @@ export function ExplorePage({ onNavigate }: ExplorePageProps) {
         
         {destinations.map(dest => {
           const isFav = favorites.has(dest.id);
-          const category = Array.isArray(dest.categories) ? dest.categories[0] : (dest.categories || 'Destination');
+          const category = dest.category || 'Destination';
           
           return (
             <div key={dest.id} className="transition-all duration-300 hover:-translate-y-1 hover:shadow-lg bg-white rounded-xl border border-stone-200 overflow-hidden shadow-sm hover:border-green-500 cursor-pointer group" 
@@ -300,24 +302,33 @@ export function ExplorePage({ onNavigate }: ExplorePageProps) {
                    id: dest.id, 
                    name: dest.name, 
                    category: category, 
-                   lat: dest.latitude ? `${dest.latitude}° N` : 'Unknown Lat', 
-                   lng: dest.longitude ? `${dest.longitude}° E` : 'Unknown Lng', 
-                   rating: dest.rating, 
+                   latitude: dest.latitude ? `${dest.latitude}° N` : 'Unknown Lat', 
+                   longitude: dest.longitude ? `${dest.longitude}° E` : 'Unknown Lng', 
+                   rating: 4.5, 
                    verified: true,
                    description: dest.description,
-                   facilities: dest.facilities,
+                   facilities: [],
                    image_url: dest.image_url,
                    admin_image_url: dest.admin_image_url
                  })}>
               <div className="flex h-28">
                 <div className="w-1/3 bg-stone-200 relative">
                   <img 
-                    src={getValidImageUrl(dest)} 
+                    src={getDestinationImage(dest)} 
                     className="w-full h-full object-cover bg-stone-100" 
                     alt={dest.name} 
-                    onError={(e) => { e.currentTarget.src = FALLBACK_IMAGE }}
+                    onError={(e) => { 
+                      e.currentTarget.style.display = 'none';
+                      if (e.currentTarget.nextElementSibling) {
+                        (e.currentTarget.nextElementSibling as HTMLElement).style.display = 'flex';
+                      }
+                    }}
                   />
-                  <div className="absolute top-2 left-2 bg-stone-900/80 backdrop-blur text-white text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded truncate max-w-[80%]">{category}</div>
+                  <div className={`hidden w-full h-full flex-col items-center justify-center bg-gradient-to-br ${getFallbackGradient(dest)} text-white p-2 text-center`}>
+                    <span className="text-xl mb-1">📍</span>
+                    <span className="text-[10px] font-bold leading-tight">{dest.name}</span>
+                  </div>
+                  <div className="absolute top-2 left-2 bg-stone-900/80 backdrop-blur text-white text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded truncate max-w-[80%]">{dest.category}</div>
                 </div>
                 <div className="w-2/3 p-3 flex flex-col justify-between">
                   <div>
@@ -332,9 +343,6 @@ export function ExplorePage({ onNavigate }: ExplorePageProps) {
                     <p className="text-xs text-stone-500 mt-0.5">{dest.district || 'Jharkhand'} • Jharkhand</p>
                   </div>
                   <div className="flex justify-between items-end">
-                    {dest.rating ? (
-                      <span className="text-xs font-medium text-stone-700 flex items-center gap-1">⭐ {dest.rating}</span>
-                    ) : <span></span>}
                     <span className="text-[10px] text-green-700 bg-green-50 px-1.5 py-0.5 rounded border border-green-200">✓ Verified</span>
                   </div>
                 </div>
@@ -390,19 +398,10 @@ export function ExplorePage({ onNavigate }: ExplorePageProps) {
                 <span>⚙️ Filters</span>
               </button>
               <select value={filterDistrict} onChange={(e) => { setFilterDistrict(e.target.value); setPanelView('results') }} className={`px-3 py-1.5 rounded-lg text-xs font-medium border focus:outline-none transition-colors cursor-pointer ${filterDistrict !== 'All Districts' ? 'bg-green-100 text-green-800 border-green-200' : 'bg-stone-100 text-stone-700 border-stone-200 hover:bg-stone-200'}`}>
-                <option value="All Districts">All Districts</option>
-                <option value="Ranchi">Ranchi</option>
-                <option value="Khunti">Khunti</option>
-                <option value="Latehar">Latehar</option>
-                <option value="Palamu">Palamu</option>
+                {uniqueDistricts.map(d => <option key={d} value={d}>{d}</option>)}
               </select>
               <select value={filterCategory} onChange={(e) => { setFilterCategory(e.target.value); setPanelView('results') }} className={`px-3 py-1.5 rounded-lg text-xs font-medium border focus:outline-none transition-colors cursor-pointer ${filterCategory !== 'All Categories' ? 'bg-green-100 text-green-800 border-green-200' : 'bg-stone-100 text-stone-700 border-stone-200 hover:bg-stone-200'}`}>
-                <option value="All Categories">All Categories</option>
-                <option value="Waterfall">Waterfall</option>
-                <option value="Eco Tourism">Eco Tourism</option>
-                <option value="Religious Tourism">Religious Tourism</option>
-                <option value="Heritage Tourism">Heritage Tourism</option>
-                <option value="Local Experience">Local Experience</option>
+                {uniqueCategories.map(c => <option key={c} value={c}>{c}</option>)}
               </select>
             </div>
           </div>
@@ -427,9 +426,9 @@ export function ExplorePage({ onNavigate }: ExplorePageProps) {
                   <div>
                     <h3 className="text-xs font-bold text-stone-500 uppercase tracking-wider mb-3">Suggested Destinations</h3>
                     <div className="space-y-1">
-                      {['Ranchi', 'Netarhat', 'Hundru Falls', 'Betla'].map(dest => (
-                        <button key={dest} onClick={() => { setSearchQuery(dest); setPanelView('results') }} className="w-full text-left px-3 py-2.5 hover:bg-stone-100 rounded-lg text-sm text-stone-700 flex items-center gap-3">
-                          <span className="text-stone-400">📍</span> {dest}
+                      {destinationService.getAllPublished().slice(0, 5).map(dest => (
+                        <button key={dest.name} onClick={() => { setSearchQuery(dest.name); setPanelView('results') }} className="w-full text-left px-3 py-2.5 hover:bg-stone-100 rounded-lg text-sm text-stone-700 flex items-center gap-3">
+                          <span className="text-stone-400">📍</span> {dest.name}
                         </button>
                       ))}
                     </div>
@@ -469,13 +468,7 @@ export function ExplorePage({ onNavigate }: ExplorePageProps) {
                     className="w-full p-2 border border-stone-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-green-500"
                   >
                     <option value="All Districts">All Districts</option>
-                    <option value="Ranchi">Ranchi</option>
-                    <option value="Khunti">Khunti</option>
-                    <option value="Latehar">Latehar</option>
-                    <option value="Palamu">Palamu</option>
-                    <option value="Hazaribagh">Hazaribagh</option>
-                    <option value="East Singhbhum">East Singhbhum</option>
-                    <option value="West Singhbhum">West Singhbhum</option>
+                    {destinationService.getUniqueDistricts().map(d => <option key={d} value={d}>{d}</option>)}
                   </select>
                 </div>
 
@@ -487,11 +480,7 @@ export function ExplorePage({ onNavigate }: ExplorePageProps) {
                     className="w-full p-2 border border-stone-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-green-500"
                   >
                     <option value="All Categories">All Categories</option>
-                    <option value="Waterfall">Waterfall</option>
-                    <option value="Eco Tourism">Eco Tourism</option>
-                    <option value="Religious Tourism">Religious Tourism</option>
-                    <option value="Heritage Tourism">Heritage Tourism</option>
-                    <option value="Local Experience">Local Experience</option>
+                    {destinationService.getUniqueCategories().map(c => <option key={c} value={c}>{c}</option>)}
                   </select>
                 </div>
                 
@@ -532,7 +521,7 @@ export function ExplorePage({ onNavigate }: ExplorePageProps) {
               <div className="relative">
                 <div className="w-12 h-12 border-2 border-stone-800 rounded-full flex items-center justify-center opacity-50 bg-stone-900/10"></div>
                 <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1 h-1 bg-red-600 rounded-full"></div>
-                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-[24px] bg-stone-900 text-white text-[10px] font-bold px-2 py-1 rounded shadow-lg pointer-events-auto cursor-pointer flex gap-2 items-center" onClick={() => { setLocationMode('manual'); handleSelectFeature({id: 'custom', name: 'Selected Point', category: 'User Dropped Pin', lat: '23.3441° N', lng: '85.3096° E', verified: false}) }}>
+                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-[24px] bg-stone-900 text-white text-[10px] font-bold px-2 py-1 rounded shadow-lg pointer-events-auto cursor-pointer flex gap-2 items-center" onClick={() => { setLocationMode('manual'); handleSelectFeature({id: 'custom', name: 'Selected Point', category: 'User Dropped Pin', latitude: '23.3441° N', longitude: '85.3096° E', verified: false}) }}>
                   <span>📍 Select Point</span>
                 </div>
               </div>
@@ -567,11 +556,20 @@ export function ExplorePage({ onNavigate }: ExplorePageProps) {
                   {/* Hero Image */}
                   <div className="h-48 bg-stone-200 w-full relative">
                     <img 
-                      src={getValidImageUrl(selectedFeature)} 
+                      src={selectedFeature && 'latitude' in selectedFeature ? getDestinationImage(selectedFeature as Destination) : getDestinationImage({ category: selectedFeature.category } as any)} 
                       className="w-full h-full object-cover" 
                       alt={selectedFeature.name} 
-                      onError={(e) => { e.currentTarget.src = FALLBACK_IMAGE }}
+                      onError={(e) => { 
+                        e.currentTarget.style.display = 'none';
+                        if (e.currentTarget.nextElementSibling) {
+                          (e.currentTarget.nextElementSibling as HTMLElement).style.display = 'flex';
+                        }
+                      }}
                     />
+                    <div className={`hidden w-full h-full flex-col items-center justify-center bg-gradient-to-br ${selectedFeature && 'latitude' in selectedFeature ? getFallbackGradient(selectedFeature as Destination) : 'from-stone-600 to-stone-400'} text-white p-2 text-center`}>
+                      <span className="text-4xl mb-2">📍</span>
+                      <span className="text-xl font-bold">{selectedFeature.name}</span>
+                    </div>
                   </div>
                   
                   <div className="p-5 space-y-5">
@@ -581,7 +579,7 @@ export function ExplorePage({ onNavigate }: ExplorePageProps) {
                       </div>
                       <div className="flex flex-wrap gap-2 text-xs mb-3">
                         <span className="bg-stone-200 text-stone-700 px-2 py-1 rounded font-medium">{selectedFeature.category}</span>
-                        {selectedFeature.verified ? (
+                        {(selectedFeature as any).verified !== false ? (
                           <span className="bg-green-100 text-green-800 px-2 py-1 rounded font-medium border border-green-200 flex items-center gap-1">✓ Verified Destination</span>
                         ) : (
                           <span className="bg-orange-100 text-orange-800 px-2 py-1 rounded font-medium border border-orange-200 flex items-center gap-1">📍 User Selected Point</span>
@@ -591,12 +589,12 @@ export function ExplorePage({ onNavigate }: ExplorePageProps) {
                       <div className="grid grid-cols-2 gap-3 mb-2">
                         <div className="text-sm">
                           <span className="text-stone-500 block text-xs">Coordinates</span>
-                          <span className="font-mono text-stone-800 text-xs">{selectedFeature.lat}, {selectedFeature.lng}</span>
+                          <span className="font-mono text-stone-800 text-xs">{(selectedFeature as any).latitude}, {(selectedFeature as any).longitude}</span>
                         </div>
-                        {selectedFeature.rating && (
+                        {(selectedFeature as any).rating && (
                           <div className="text-sm">
                             <span className="text-stone-500 block text-xs">Rating</span>
-                            <span className="font-medium text-stone-800 flex items-center gap-1">⭐ {selectedFeature.rating}</span>
+                            <span className="font-medium text-stone-800 flex items-center gap-1">⭐ {(selectedFeature as any).rating}</span>
                           </div>
                         )}
                       </div>
@@ -614,7 +612,7 @@ export function ExplorePage({ onNavigate }: ExplorePageProps) {
                       </button>
                     </div>
 
-                    {selectedFeature.verified && (
+                    {(selectedFeature as any).verified !== false && (
                       <div className="space-y-4">
                         <div>
                           <h3 className="font-bold text-stone-900 text-sm mb-1">About</h3>
@@ -623,11 +621,11 @@ export function ExplorePage({ onNavigate }: ExplorePageProps) {
                           </p>
                         </div>
                         
-                        {selectedFeature.facilities && Array.isArray(selectedFeature.facilities) && selectedFeature.facilities.length > 0 && (
+                        {(selectedFeature as any).facilities && Array.isArray((selectedFeature as any).facilities) && (selectedFeature as any).facilities.length > 0 && (
                           <div>
                             <h3 className="font-bold text-stone-900 text-sm mb-2">Facilities</h3>
                             <div className="flex flex-wrap gap-2 text-xs text-stone-600">
-                              {selectedFeature.facilities.map(fac => (
+                              {(selectedFeature as any).facilities.map((fac: string) => (
                                 <span key={fac} className="px-2 py-1 border border-stone-200 rounded bg-white flex items-center gap-1">{fac}</span>
                               ))}
                             </div>
@@ -671,7 +669,11 @@ export function ExplorePage({ onNavigate }: ExplorePageProps) {
                       <div className="flex items-start gap-4">
                         <div className="flex-1 pb-4">
                           <h3 className="font-bold text-stone-900">{selectedFeature.name}</h3>
-                          <button onClick={() => window.open(`https://www.google.com/maps/search/?api=1&query=${selectedFeature.lat.replace(/[^0-9.-]/g, '')},${selectedFeature.lng.replace(/[^0-9.-]/g, '')}`, '_blank')} className="w-full mt-3 py-2 bg-green-700 hover:bg-green-800 text-white font-bold rounded-lg transition-colors text-sm">
+                          <button onClick={() => {
+                            const lat = (selectedFeature as any).latitude;
+                            const lng = (selectedFeature as any).longitude;
+                            window.open(`https://www.google.com/maps/search/?api=1&query=${String(lat).replace(/[^0-9.-]/g, '')},${String(lng).replace(/[^0-9.-]/g, '')}`, '_blank');
+                          }} className="w-full mt-3 py-2 bg-green-700 hover:bg-green-800 text-white font-bold rounded-lg transition-colors text-sm">
                             Start Navigation
                           </button>
                         </div>

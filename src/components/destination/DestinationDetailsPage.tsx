@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { api } from '../../lib/api';
 import { Reveal } from '../ui/Reveal';
-import { getValidImageUrl, FALLBACK_IMAGE } from '../../lib/imageUtils';
+import { getDestinationImage } from '../../utils/imageHandler';
+import { destinationService } from '../../services/destinationService';
 import { YatrenMap } from '../map/YatrenMap';
 
 export interface DestinationDetailsPageProps {
@@ -63,47 +64,26 @@ export function DestinationDetailsPage({ id, onNavigate }: DestinationDetailsPag
           if (session) setCurrentUser(session.user);
           
           // 1. Fetch main destination
-          const { data, error: destError } = await supabase.from('Yatren').select('*').eq('id', id).single();
+          const localDest = destinationService.getDestinationById(id) || destinationService.getDestinationBySlug(id);
           
-          if (destError || !data) {
+          if (!localDest) {
             setError("Destination not found.");
             setLoading(false);
             return;
           }
 
-          setDestination(data);
-          setHeroImage(getValidImageUrl(data));
+          setDestination(localDest);
+          setHeroImage(getDestinationImage(localDest));
+          const data = localDest;
           
-          // 2. Fetch nearby destinations based on coordinates, fallback to district
+          // 2. Fetch nearby destinations based on coordinates
           if (data.latitude && data.longitude) {
-            const { data: allData } = await supabase
-              .from('Yatren')
-              .select('*')
-              .not('latitude', 'is', null)
-              .not('longitude', 'is', null)
-              .neq('id', data.id);
-            
-            if (allData) {
-              const currentLat = parseFloat(data.latitude);
-              const currentLng = parseFloat(data.longitude);
-              
-              const withDistance = allData.map(d => ({
-                ...d,
-                distance: calculateDistance(currentLat, currentLng, parseFloat(d.latitude), parseFloat(d.longitude))
-              }));
-              
-              // Sort by closest first and take top 2
-              withDistance.sort((a, b) => a.distance - b.distance);
-              setRelatedDestinations(withDistance.slice(0, 2));
-            }
+             const nearby = destinationService.getNearbyDestinations(data.latitude, data.longitude, 100)
+                .filter(d => d.id !== data.id)
+                .slice(0, 2);
+             setRelatedDestinations(nearby);
           } else if (data.district) {
-            const { data: relatedData } = await supabase
-              .from('Yatren')
-              .select('*')
-              .eq('district', data.district)
-              .neq('id', data.id)
-              .limit(2);
-            if (relatedData) setRelatedDestinations(relatedData);
+             setRelatedDestinations(destinationService.getDestinationsByDistrict(data.district).filter(d => d.id !== data.id).slice(0, 2));
           }
 
           // 3. Fetch weather if coordinates exist
@@ -496,7 +476,6 @@ export function DestinationDetailsPage({ id, onNavigate }: DestinationDetailsPag
           src={heroImage} 
           className="absolute inset-0 w-full h-full object-cover mix-blend-overlay opacity-80" 
           alt={destination.name} 
-          onError={(e) => { e.currentTarget.src = FALLBACK_IMAGE }} 
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent"></div>
         
@@ -516,7 +495,7 @@ export function DestinationDetailsPage({ id, onNavigate }: DestinationDetailsPag
                   <span className="font-normal text-stone-400 ml-1">({reviews.length} reviews)</span>
                 </span>
                 <span className="flex items-center gap-1">📍 {destination.district}</span>
-                <span className="flex items-center gap-1">🌿 {destination.categories?.[0] || 'Nature'}</span>
+                <span className="flex items-center gap-1">🌿 {destination.category || 'Nature'}</span>
               </div>
             </div>
             
@@ -600,7 +579,7 @@ export function DestinationDetailsPage({ id, onNavigate }: DestinationDetailsPag
                 <div className="transition-all duration-300 hover:-translate-y-1 hover:shadow-lg bg-white p-3 rounded-xl border border-stone-200 text-center shadow-sm">
                   <div className="text-lg mb-1">🌿</div>
                   <div className="text-xs text-stone-500 font-medium">Category</div>
-                  <div className="text-sm font-bold text-stone-900 line-clamp-1">{destination.categories?.[0] || 'Nature'}</div>
+                  <div className="text-sm font-bold text-stone-900 line-clamp-1">{destination.category || 'Nature'}</div>
                 </div>
                 <div className="transition-all duration-300 hover:-translate-y-1 hover:shadow-lg bg-white p-3 rounded-xl border border-stone-200 text-center shadow-sm">
                   <div className="text-lg mb-1">🗓️</div>
@@ -657,7 +636,7 @@ export function DestinationDetailsPage({ id, onNavigate }: DestinationDetailsPag
                     lng: destination.longitude,
                     name: destination.name,
                     district: destination.district,
-                    category: destination.categories?.[0]
+                    category: destination.category
                   }] : []}
                 />
                 <div className="absolute bottom-4 right-4 flex gap-2">
@@ -685,7 +664,7 @@ export function DestinationDetailsPage({ id, onNavigate }: DestinationDetailsPag
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {relatedDestinations.map(rel => (
                     <div key={rel.id} onClick={() => onNavigate(`/destination?id=${rel.id}`)} className="transition-all duration-300 hover:-translate-y-1 hover:shadow-lg flex gap-4 p-4 bg-white border border-stone-200 rounded-xl shadow-sm hover:border-green-600 cursor-pointer group">
-                      <img src={getValidImageUrl(rel)} onError={(e) => { e.currentTarget.src = FALLBACK_IMAGE }} className="w-20 h-20 rounded-lg object-cover bg-stone-200" alt={rel.name} />
+                      <img src={getDestinationImage(rel)} className="w-20 h-20 rounded-lg object-cover bg-stone-200" alt={rel.name} />
                       <div className="flex-1">
                         <h3 className="font-bold text-stone-900 group-hover:text-green-700 text-sm mb-1 line-clamp-1">{rel.name}</h3>
                         <div className="text-xs text-stone-500 mb-2">

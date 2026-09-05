@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { LocalExperience } from './experiencesConfig'
+import type { LocalExperience } from '../../data/localExperiencesData'
 
 function HeartIcon({ filled }: { filled: boolean }) {
   return (
@@ -36,20 +36,27 @@ export function LocalExperienceCard({
   const [bounce, setBounce] = useState(false)
   const [mapOpen, setMapOpen] = useState(false)
 
+  // Use a reliable Yatren fallback image if missing or broken
+  const fallbackImage = 'https://images.unsplash.com/photo-1542718610-a1d656d1884c?q=80&w=800&auto=format&fit=crop';
+  const imageUrl = experience.image_url && experience.image_status !== 'MISSING' ? experience.image_url : fallbackImage;
+
   return (
     <article
       data-local-card
-      className="local-card group flex h-full w-[82vw] shrink-0 flex-col overflow-hidden rounded-[20px] border border-[#e6d8c8] bg-white shadow-[0_6px_24px_rgba(43,26,18,0.06)] sm:w-[280px] lg:w-[calc((100%-3.75rem)/3.15)] xl:w-[calc((100%-5rem)/4)]"
+      className="local-card group flex h-full w-full min-w-0 flex-col overflow-hidden rounded-[20px] border border-[#e6d8c8] bg-white shadow-[0_6px_24px_rgba(43,26,18,0.06)]"
     >
-      <div className="relative aspect-[16/10] overflow-hidden">
+      <div className="relative h-[220px] w-full overflow-hidden bg-stone-200 shrink-0">
         <img
-          src={experience.image}
-          alt={experience.imageAlt}
+          src={imageUrl}
+          alt={experience.name}
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+          onError={(e) => {
+            (e.target as HTMLImageElement).src = fallbackImage;
+          }}
         />
-        {experience.communityVerified && (
+        {experience.is_recommended && (
           <span className="absolute left-3 top-3 rounded-full bg-white/92 px-2 py-1 text-[10px] font-semibold text-forest-800 shadow-sm">
-            ✓ Community Verified
+            ✓ Recommended
           </span>
         )}
         <button
@@ -73,21 +80,23 @@ export function LocalExperienceCard({
       </div>
 
       <div className="flex flex-1 flex-col p-4">
-        <h3 className="text-base font-semibold text-forest-900">{experience.title}</h3>
-        <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-earth-600/80">
-          {experience.description}
+        <div className="text-[10px] font-bold uppercase tracking-wider text-green-700 mb-1">{experience.category}</div>
+        <h3 className="text-base font-semibold text-forest-900 line-clamp-2">{experience.name}</h3>
+        <p className="mt-1.5 line-clamp-3 text-sm leading-relaxed text-earth-600/80">
+          {experience.short_description}
         </p>
 
-        <p className="mt-3 text-xs text-earth-600/75">
-          📍 {experience.location} <span className="text-[#d4c4b0]">|</span> ⏱{' '}
-          {experience.duration} <span className="text-[#d4c4b0]">|</span> ⭐{' '}
-          {experience.rating.toFixed(1)}
+        <p className="mt-3 text-xs text-earth-600/75 flex items-center min-w-0">
+          <span className="mr-1 shrink-0">📍</span>
+          <span className="truncate" title={experience.location}>{experience.location}</span> 
+          <span className="text-[#d4c4b0] mx-1.5 shrink-0">|</span> <span className="shrink-0">⏱ {experience.duration}</span> 
+          <span className="text-[#d4c4b0] mx-1.5 shrink-0">|</span> <span className="shrink-0">⭐ {experience.review_count > 0 ? experience.rating.toFixed(1) : 'New'}</span>
         </p>
 
-        <div className="mt-3 flex items-center justify-between">
+        <div className="mt-4 flex items-center justify-between">
           <p className="text-sm font-semibold text-forest-900">
             ₹{experience.price.toLocaleString('en-IN')}{' '}
-            <span className="font-medium text-earth-600/70">/ person</span>
+            <span className="font-medium text-earth-600/70">/ {(experience.price_type || '').toLowerCase() === 'per person' ? 'person' : 'group'}</span>
           </p>
           <div className="relative">
             <button
@@ -98,7 +107,7 @@ export function LocalExperienceCard({
                 onViewMap?.(experience)
               }}
             >
-              📍 View on Map
+              📍 Map
             </button>
             {mapOpen && (
               <div className="absolute bottom-7 right-0 z-10 w-[168px] overflow-hidden rounded-xl border border-beige-200 bg-white shadow-[0_8px_24px_rgba(26,61,43,0.12)]">
@@ -113,34 +122,31 @@ export function LocalExperienceCard({
                   </span>
                 </div>
                 <p className="px-2.5 py-2 text-[11px] font-medium text-forest-900">
-                  {experience.mapLabel}
+                  {experience.location}
                 </p>
               </div>
             )}
           </div>
         </div>
 
-        {experience.host && (
+        {experience.host_name && (
           <button
             type="button"
             onClick={() => onHostClick?.(experience)}
             className="mt-3 flex items-center gap-2.5 rounded-xl border border-transparent p-1.5 text-left transition-colors hover:border-[#e6d8c8] hover:bg-[#f7f1ea]"
           >
-            <img
-              src={experience.host.photo}
-              alt=""
-              className="h-9 w-9 rounded-full object-cover ring-2 ring-gold-400/35"
-            />
+            <div className="h-9 w-9 rounded-full bg-stone-200 flex items-center justify-center text-stone-500 font-bold uppercase ring-2 ring-gold-400/35">
+              {experience.host_name.charAt(0)}
+            </div>
             <span className="min-w-0">
               <span className="block text-[10px] uppercase tracking-[0.12em] text-earth-600/60">
                 Hosted by
               </span>
               <span className="block truncate text-sm font-semibold text-forest-900">
-                {experience.host.name}
+                {experience.host_name}
               </span>
-              <span className="block text-xs text-earth-600/75">
-                {experience.host.role} · ⭐ {experience.host.rating} ·{' '}
-                {experience.host.experiencesHosted} hosted
+              <span className="block text-[10px] text-earth-600/75 truncate">
+                {experience.host_type}
               </span>
             </span>
           </button>
@@ -151,7 +157,7 @@ export function LocalExperienceCard({
           onClick={() => onView?.(experience)}
           className="mt-auto inline-flex items-center gap-1.5 pt-4 text-sm font-semibold text-[#9a5a3a] transition-all duration-200 group-hover:gap-2.5"
         >
-          View Experience
+          Explore Experience
           <span aria-hidden="true">→</span>
         </button>
       </div>

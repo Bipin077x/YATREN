@@ -1,6 +1,8 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { MapCanvas } from '../gis/MapCanvas'
 import type { TourismCategory } from '../gis/gisConfig'
+import { destinationService } from '../../services/destinationService'
+import { getDestinationImage } from '../../utils/imageHandler'
 
 // ─── Data ─────────────────────────────────────────────────────────────────────
 
@@ -15,12 +17,6 @@ const CATEGORIES = [
   { id: 'sustainable', label: 'Sustainable Experiences', emoji: '♻️' },
 ]
 
-const DESTINATIONS = [
-  { id: 'betla', name: 'Betla National Park', location: 'Latehar', ecoScore: 94, rating: 4.8, tags: ['Wildlife', 'Forest', 'Nature'], emoji: '🐘' },
-  { id: 'netarhat', name: 'Netarhat', location: 'Latehar', ecoScore: 91, rating: 4.7, tags: ['Forest', 'Hills', 'Sunset'], emoji: '🌄' },
-  { id: 'hundru', name: 'Hundru Falls', location: 'Ranchi', ecoScore: 92, rating: 4.8, tags: ['Waterfall', 'Nature', 'Adventure'], emoji: '🌊' },
-  { id: 'dassam', name: 'Dassam Falls', location: 'Ranchi', ecoScore: 89, rating: 4.7, tags: ['Waterfall', 'Nature'], emoji: '🌊' },
-]
 
 const EXPERIENCES = [
   { id: 'walk', title: 'Guided Forest Walk', desc: 'Local guide-led nature experience', price: 700, rating: 4.9, emoji: '🌳' },
@@ -37,6 +33,10 @@ export interface EcoTourismPageProps {
 
 export function EcoTourismPage({ onNavigate }: EcoTourismPageProps) {
   const [activeCat, setActiveCat] = useState('all')
+  
+  const ecoDestinations = useMemo(() => {
+    return destinationService.getDestinationsByCategory('Eco Tourism');
+  }, []);
 
   return (
     <div className="min-h-screen bg-[#faf8f4]">
@@ -121,27 +121,21 @@ export function EcoTourismPage({ onNavigate }: EcoTourismPageProps) {
       {/* ── 4. Featured Destinations ── */}
       <section className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 mb-24">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {DESTINATIONS.map(dest => (
+          {ecoDestinations.map(dest => (
             <div key={dest.id} className="bg-white border border-[#ebe4d6] rounded-[24px] overflow-hidden group hover:shadow-[0_20px_40px_rgba(26,61,43,0.08)] hover:-translate-y-1 transition-all duration-300">
-              <div className="h-48 bg-gradient-to-br from-[#245c3a] to-[#3d7a55] relative flex items-center justify-center text-5xl">
-                {dest.emoji}
+              <div className="h-48 bg-stone-200 relative flex items-center justify-center">
+                <img src={getDestinationImage(dest)} alt={dest.name} className="w-full h-full object-cover" />
                 <div className="absolute top-3 right-3 bg-white/90 backdrop-blur-md px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-sm">
                   <span className="text-[#245c3a]">🌿</span>
-                  <span className="text-xs font-extrabold text-[#1a3d2b]">{dest.ecoScore}</span>
+                  <span className="text-xs font-extrabold text-[#1a3d2b]">Not yet rated</span>
                 </div>
               </div>
               <div className="p-5">
                 <h3 className="text-lg font-bold text-[#1a3d2b] mb-1">{dest.name}</h3>
                 <div className="flex justify-between items-center mb-4">
-                  <p className="text-sm text-[#5a4538]/80">📍 {dest.location}</p>
-                  <p className="text-sm font-bold text-[#c4a35a]">⭐ {dest.rating}</p>
+                  <p className="text-sm text-[#5a4538]/80">📍 {dest.district || 'Jharkhand'}</p>
                 </div>
-                <div className="flex flex-wrap gap-1.5 mb-5">
-                  {dest.tags.map(tag => (
-                    <span key={tag} className="text-[11px] font-medium bg-[#faf8f4] text-[#5a4538] px-2.5 py-1 rounded-full">{tag}</span>
-                  ))}
-                </div>
-                <button className="w-full bg-[#faf8f4] hover:bg-[#1a3d2b] hover:text-white text-[#1a3d2b] text-xs font-bold py-3 rounded-xl transition-colors border border-[#ebe4d6] group-hover:border-[#1a3d2b]">
+                <button onClick={() => onNavigate?.(`/destination?id=${dest.id}`)} className="w-full bg-[#faf8f4] hover:bg-[#1a3d2b] hover:text-white text-[#1a3d2b] text-xs font-bold py-3 rounded-xl transition-colors border border-[#ebe4d6] group-hover:border-[#1a3d2b]">
                   Explore Destination →
                 </button>
               </div>

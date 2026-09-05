@@ -552,10 +552,10 @@ export function AdminEcoStaysPage({ onNavigate }: AdminEcoStaysPageProps) {
                   
                   <div className="rounded-lg h-64 border border-stone-200 overflow-hidden relative">
                     <MapCanvas 
-                      layerId="satellite"
+                      layer="satellite"
                       selectMode={true}
                       onMapClick={(lat, lng) => setFormData({...formData, latitude: lat.toString(), longitude: lng.toString()})}
-                      selectionTarget={formData.latitude && formData.longitude ? { lat: parseFloat(formData.latitude), lng: parseFloat(formData.longitude) } : null}
+                      selectedLocation={formData.latitude && formData.longitude && !isNaN(parseFloat(formData.latitude)) && !isNaN(parseFloat(formData.longitude)) ? { name: 'Selected Point', location: '', lat: parseFloat(formData.latitude), lng: parseFloat(formData.longitude), confirmed: true } : null}
                     />
                     <div className="absolute top-2 right-2 bg-stone-900/80 backdrop-blur text-white text-xs px-2 py-1 rounded font-medium z-[1000] pointer-events-none">
                       Click map to set location

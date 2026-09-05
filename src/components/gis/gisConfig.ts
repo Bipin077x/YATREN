@@ -1,3 +1,5 @@
+import { destinationService } from '../../services/destinationService'
+
 export type TourismCategory =
   | 'waterfall'
   | 'wildlife'
@@ -6,6 +8,10 @@ export type TourismCategory =
   | 'homestay'
   | 'market'
   | 'experience'
+  | 'nature'
+  | 'adventure'
+  | 'heritage'
+  | 'spiritual'
 
 export type InfrastructureCategory = 'hospital' | 'emergency'
 
@@ -97,6 +103,10 @@ export const CATEGORY_META: Record<
   experience: { emoji: '🥾', label: 'Experiences', color: '#2d6b44' },
   hospital: { emoji: '🏥', label: 'Hospitals', color: '#1e4d32' },
   emergency: { emoji: '🚨', label: 'Emergency Services', color: '#dc2626' },
+  nature: { emoji: '🌿', label: 'Nature', color: '#3d7a55' },
+  adventure: { emoji: '🧗', label: 'Adventure', color: '#d97706' },
+  heritage: { emoji: '🏛️', label: 'Heritage', color: '#9d174d' },
+  spiritual: { emoji: '🕉️', label: 'Spiritual', color: '#f59e0b' }
 }
 
 export const FILTER_CATEGORIES: TourismCategory[] = [
@@ -107,6 +117,10 @@ export const FILTER_CATEGORIES: TourismCategory[] = [
   'homestay',
   'market',
   'experience',
+  'nature',
+  'adventure',
+  'heritage',
+  'spiritual'
 ]
 
 export const LAYER_OPTIONS: LayerOption[] = [
@@ -143,240 +157,26 @@ export const TILE_LAYERS: Record<
   },
 }
 
-export const MAP_PLACES: MapPlace[] = [
-  {
-    id: 'hundru',
-    name: 'Hundru Falls',
-    location: 'Ranchi',
-    category: 'waterfall',
-    lat: 23.287,
-    lng: 85.591,
-  },
-  {
-    id: 'dassam',
-    name: 'Dassam Falls',
-    location: 'Ranchi',
-    category: 'waterfall',
-    lat: 23.143,
-    lng: 85.466,
-  },
-  {
-    id: 'jonha',
-    name: 'Jonha Falls',
-    location: 'Ranchi',
-    category: 'waterfall',
-    lat: 23.342,
-    lng: 85.613,
-  },
-  {
-    id: 'betla',
-    name: 'Betla National Park',
-    location: 'Palamu',
-    category: 'wildlife',
-    lat: 23.883,
-    lng: 84.183,
-  },
-  {
-    id: 'dalma',
-    name: 'Dalma Wildlife Sanctuary',
-    location: 'East Singhbhum',
-    category: 'wildlife',
-    lat: 22.888,
-    lng: 86.213,
-  },
-  {
-    id: 'hazaribagh-park',
-    name: 'Hazaribagh Wildlife Sanctuary',
-    location: 'Hazaribagh',
-    category: 'wildlife',
-    lat: 24.052,
-    lng: 85.352,
-  },
-  {
-    id: 'deoghar',
-    name: 'Baba Baidyanath Dham',
-    location: 'Deoghar',
-    category: 'culture',
-    lat: 24.492,
-    lng: 86.7,
-  },
-  {
-    id: 'jagannath',
-    name: 'Jagannath Temple',
-    location: 'Ranchi',
-    category: 'culture',
-    lat: 23.316,
-    lng: 85.281,
-  },
-  {
-    id: 'parasnath',
-    name: 'Parasnath Hills',
-    location: 'Giridih',
-    category: 'culture',
-    lat: 23.962,
-    lng: 86.137,
-  },
-  {
-    id: 'khunti',
-    name: 'Khunti Village Cluster',
-    location: 'Khunti',
-    category: 'village',
-    lat: 23.075,
-    lng: 85.279,
-  },
-  {
-    id: 'mccluskieganj',
-    name: 'McCluskieganj',
-    location: 'Ranchi',
-    category: 'village',
-    lat: 23.636,
-    lng: 84.959,
-  },
-  {
-    id: 'netarhat-stay',
-    name: 'Netarhat Hill Homestay',
-    location: 'Latehar',
-    category: 'homestay',
-    lat: 23.484,
-    lng: 84.267,
-  },
-  {
-    id: 'patratu-stay',
-    name: 'Patratu Valley Stay',
-    location: 'Ramgarh',
-    category: 'homestay',
-    lat: 23.669,
-    lng: 85.296,
-  },
-  {
-    id: 'ranchi-market',
-    name: 'Main Road Market',
-    location: 'Ranchi',
-    category: 'market',
-    lat: 23.356,
-    lng: 85.331,
-  },
-  {
-    id: 'sakchi-market',
-    name: 'Sakchi Market',
-    location: 'Jamshedpur',
-    category: 'market',
-    lat: 22.805,
-    lng: 86.203,
-  },
-  {
-    id: 'netarhat-trek',
-    name: 'Netarhat Sunrise Trail',
-    location: 'Latehar',
-    category: 'experience',
-    lat: 23.495,
-    lng: 84.258,
-  },
-  {
-    id: 'patratu-valley',
-    name: 'Patratu Valley Drive',
-    location: 'Ramgarh',
-    category: 'experience',
-    lat: 23.655,
-    lng: 85.288,
-  },
-  {
-    id: 'rims',
-    name: 'RIMS Hospital',
-    location: 'Ranchi',
-    category: 'hospital',
-    lat: 23.385,
-    lng: 85.319,
-  },
-  {
-    id: 'mgm',
-    name: 'MGM Hospital',
-    location: 'Jamshedpur',
-    category: 'hospital',
-    lat: 22.804,
-    lng: 86.183,
-  },
-  {
-    id: 'ranchi-emergency',
-    name: 'Ranchi Emergency Hub',
-    location: 'Ranchi',
-    category: 'emergency',
-    lat: 23.37,
-    lng: 85.325,
-  },
-  {
-    id: 'tagore-hill',
-    name: 'Tagore Hill',
-    location: 'Ranchi',
-    category: 'culture',
-    lat: 23.399,
-    lng: 85.336,
-  },
-  {
-    id: 'pahari-mandir',
-    name: 'Pahari Mandir',
-    location: 'Ranchi',
-    category: 'culture',
-    lat: 23.369,
-    lng: 85.335,
-  },
-  {
-    id: 'tribal-museum',
-    name: 'Tribal Research Institute',
-    location: 'Ranchi',
-    category: 'culture',
-    lat: 23.352,
-    lng: 85.323,
-  },
-  {
-    id: 'ranchi-homestay',
-    name: 'Ranchi Lake Homestay',
-    location: 'Ranchi',
-    category: 'homestay',
-    lat: 23.37,
-    lng: 85.315,
-  },
-  {
-    id: 'rock-garden',
-    name: 'Rock Garden Walk',
-    location: 'Ranchi',
-    category: 'experience',
-    lat: 23.375,
-    lng: 85.338,
-  },
-  {
-    id: 'dassam-trek',
-    name: 'Dassam Forest Trail',
-    location: 'Ranchi',
-    category: 'experience',
-    lat: 23.15,
-    lng: 85.47,
-  },
-  {
-    id: 'khunti-walk',
-    name: 'Khunti Village Walk',
-    location: 'Khunti',
-    category: 'experience',
-    lat: 23.09,
-    lng: 85.28,
-  },
-  {
-    id: 'ranchi-sunset',
-    name: 'Ranchi Hill Sunset',
-    location: 'Ranchi',
-    category: 'experience',
-    lat: 23.36,
-    lng: 85.29,
-  },
-  {
-    id: 'deoghar-emergency',
-    name: 'Deoghar Emergency Desk',
-    location: 'Deoghar',
-    category: 'emergency',
-    lat: 24.482,
-    lng: 86.7,
-  },
-]
+function mapCategory(cat: string): MapMarkerCategory {
+  const c = cat.toLowerCase();
+  if (c.includes('waterfall')) return 'waterfall';
+  if (c.includes('wildlife') || c.includes('eco')) return 'wildlife';
+  if (c.includes('religious') || c.includes('temple')) return 'spiritual';
+  if (c.includes('heritage') || c.includes('fort') || c.includes('history')) return 'heritage';
+  if (c.includes('adventure')) return 'adventure';
+  if (c.includes('nature') || c.includes('park') || c.includes('lake') || c.includes('dam')) return 'nature';
+  if (c.includes('local experience') || c.includes('village')) return 'village';
+  return 'experience';
+}
+
+export const MAP_PLACES: MapPlace[] = destinationService.getAllPublished().map(dest => ({
+  id: dest.id,
+  name: dest.name,
+  location: dest.district,
+  category: mapCategory(dest.category),
+  lat: dest.latitude,
+  lng: dest.longitude,
+}));
 
 export const MAJOR_TOWNS: { name: string; lat: number; lng: number }[] = [
   { name: 'Ranchi', lat: 23.3441, lng: 85.3096 },

@@ -964,3 +964,67 @@ model AnalyticsAggregate {
   @@unique([date, metric_name, dimension])
   @@index([date])
 }
+
+// ----------------------------------------------------------------------------
+// LOCAL EXPERIENCES
+// ----------------------------------------------------------------------------
+model LocalExperience {
+  id                   String   @id @default(uuid())
+  slug                 String   @unique
+  name                 String
+  short_description    String   @db.Text
+  full_description     String   @db.Text
+  category             String
+  subcategory          String
+  district             String
+  location             String
+  village              String
+  state                String
+  latitude             Float?
+  longitude            Float?
+  duration             String
+  duration_minutes     Int
+  price                Decimal  @db.Decimal(10, 2)
+  currency             String
+  price_type           String
+  max_group_size       Int
+  min_group_size       Int
+  age_min              Int
+  difficulty           String
+  best_time_to_visit   String
+  availability         String
+  booking_required     Boolean
+  instant_booking      Boolean
+  host_name            String
+  host_type            String
+  host_description     String   @db.Text
+  languages            String
+  what_you_will_do     String   @db.Text
+  what_is_included     String   @db.Text
+  what_to_bring        String   @db.Text
+  meeting_point        String
+  image_url            String?
+  image_source         String?
+  image_status         String?
+  is_featured          Boolean  @default(false)
+  is_recommended       Boolean  @default(false)
+  rating               Decimal  @default(0) @db.Decimal(3, 2)
+  review_count         Int      @default(0)
+  sustainability_score Int
+  community_benefit    String   @db.Text
+  safety_level         String
+  contact_available    Boolean
+  is_published         Boolean  @default(true)
+
+  created_at           DateTime @default(now())
+  updated_at           DateTime @updatedAt
+
+  @@index([slug])
+  @@index([category])
+  @@index([subcategory])
+  @@index([district])
+  @@index([location])
+  @@index([is_published])
+  @@index([is_featured])
+  @@index([is_recommended])
+}

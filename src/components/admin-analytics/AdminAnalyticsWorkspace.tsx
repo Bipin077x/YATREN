@@ -153,12 +153,12 @@ export function AdminAnalyticsWorkspace({ onNavigate }: AdminAnalyticsWorkspaceP
     return acc;
   }, {} as Record<string, number>);
 
-  const popularByBookings = Object.entries(bookingCountsByDest)
+  const popularByBookings = (Object.entries(bookingCountsByDest) as [string, number][])
     .sort((a, b) => b[1] - a[1])
     .slice(0, 5)
     .map(([id, count]) => {
       const dest = destinations.find(d => d.id.toString() === id.toString());
-      return { name: dest?.name || `Dest #${id}`, count };
+      return { name: dest?.name || `Dest #${id}`, count: Number(count) };
     });
 
   // Popular Destinations (Favorites)
@@ -170,12 +170,12 @@ export function AdminAnalyticsWorkspace({ onNavigate }: AdminAnalyticsWorkspaceP
     return acc;
   }, {} as Record<string, number>);
 
-  const popularByFavs = Object.entries(favCountsByDest)
+  const popularByFavs = (Object.entries(favCountsByDest) as [string, number][])
     .sort((a, b) => b[1] - a[1])
     .slice(0, 5)
     .map(([id, count]) => {
       const dest = destinations.find(d => d.id.toString() === id.toString());
-      return { name: dest?.name || `Dest #${id}`, count };
+      return { name: dest?.name || `Dest #${id}`, count: Number(count) };
     });
 
   // Review metrics
@@ -201,12 +201,12 @@ export function AdminAnalyticsWorkspace({ onNavigate }: AdminAnalyticsWorkspaceP
     return acc;
   }, {} as Record<string, number>);
 
-  const popularByReviews = Object.entries(reviewCountsByDest)
+  const popularByReviews = (Object.entries(reviewCountsByDest) as [string, number][])
     .sort((a, b) => b[1] - a[1])
     .slice(0, 5)
     .map(([id, count]) => {
       const dest = destinations.find(d => d.id.toString() === id.toString());
-      return { name: dest?.name || `Dest #${id}`, count };
+      return { name: dest?.name || `Dest #${id}`, count: Number(count) };
     });
 
 
@@ -434,7 +434,7 @@ export function AdminAnalyticsWorkspace({ onNavigate }: AdminAnalyticsWorkspaceP
                   <div className="text-sm text-stone-500 italic">No categories found.</div>
                 ) : (
                   <div className="space-y-3">
-                    {Object.entries(categoryCounts).sort((a,b) => b[1] - a[1]).map(([cat, count]) => (
+                    {(Object.entries(categoryCounts) as [string, number][]).sort((a, b) => b[1] - a[1]).map(([cat, count]) => (
                       <div key={cat} className="flex items-center gap-4">
                         <div className="w-24 text-sm text-stone-600 truncate" title={cat}>{cat}</div>
                         <div className="flex-1 h-3 bg-stone-100 rounded-full overflow-hidden">

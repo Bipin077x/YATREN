@@ -45,6 +45,57 @@ export function LocalExperiencesHighlight({
 
   const featured = FEATURED_LOCAL_EXPERIENCE
 
+  const cardExperiences = filtered.map((experience) => ({
+    id: experience.id,
+    slug: experience.id,
+    name: experience.title,
+    short_description: experience.description,
+    full_description: experience.description,
+    category: experience.category,
+    subcategory: experience.category,
+    district: experience.location,
+    location: experience.location,
+    village: experience.location,
+    state: 'Jharkhand',
+    latitude: experience.lat,
+    longitude: experience.lng,
+    duration: experience.duration,
+    duration_minutes: 0,
+    price: experience.price,
+    currency: 'INR',
+    price_type: 'Per Person',
+    max_group_size: 10,
+    min_group_size: 1,
+    age_min: 0,
+    difficulty: 'Easy',
+    best_time_to_visit: 'Year-round',
+    availability: 'Available',
+    booking_required: false,
+    instant_booking: false,
+    host_name: experience.host?.name ?? '',
+    host_type: experience.host?.role ?? '',
+    host_description: '',
+    languages: 'Hindi, English',
+    what_you_will_do: experience.description,
+    what_is_included: '',
+    what_to_bring: '',
+    meeting_point: experience.location,
+    image_url: experience.image,
+    image_source: 'Config',
+    image_status: 'AVAILABLE',
+    is_featured: false,
+    is_recommended: experience.communityVerified,
+    rating: experience.rating,
+    review_count: 0,
+    sustainability_score: 0,
+    community_benefit: '',
+    safety_level: 'Low',
+    contact_available: false,
+    is_published: true,
+    created_at: '',
+    updated_at: '',
+  }))
+
   return (
     <section
       aria-labelledby="local-experiences-heading"
@@ -188,13 +239,13 @@ export function LocalExperiencesHighlight({
             ref={carouselRef}
             className="local-carousel -mx-4 flex gap-5 overflow-x-auto px-4 pb-2 sm:-mx-0 sm:px-0"
           >
-            {filtered.map((experience) => (
+            {cardExperiences.map((experience) => (
               <LocalExperienceCard
                 key={experience.id}
                 experience={experience}
-                onView={onViewExperience}
-                onViewMap={onViewMap}
-                onHostClick={onHostClick}
+                onView={() => onViewExperience?.(filtered.find((item) => item.id === experience.id)!)}
+                onViewMap={() => onViewMap?.(filtered.find((item) => item.id === experience.id)!)}
+                onHostClick={() => onHostClick?.(filtered.find((item) => item.id === experience.id)!)}
               />
             ))}
             {filtered.length === 0 && (
