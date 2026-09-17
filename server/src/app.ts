@@ -56,7 +56,11 @@ import authRoutes from './routes/auth.routes';
 
 // Mount API Routes
 app.use('/api/v1/auth', authRoutes);
+app.use('/api/v1/host', hostRoutes);
+app.use('/api/v1/applications', applicationRoutes);
 import userRoutes from './routes/user.routes';
+import hostRoutes from './routes/host.routes';
+import applicationRoutes from './routes/application.routes';
 import destinationRoutes from './routes/destination.routes';
 import experienceRoutes from './routes/experience.routes';
 import ecostayRoutes from './routes/ecostay.routes';

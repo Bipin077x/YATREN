@@ -448,7 +448,7 @@ export function ExperienceDetailsPage({ onNavigate, id }: ExperienceDetailsPageP
                   <LocalExperienceCard 
                     experience={exp} 
                     onView={(e) => {
-                      onNavigate(`/experience-details?id=${e.slug}`);
+                      onNavigate(`/local-experiences/${e.slug}`);
                       window.scrollTo(0, 0);
                     }} 
                   />

@@ -52,7 +52,7 @@ export const FOOTER_COLUMNS: FooterColumn[] = [
       { label: 'Eco Tourism', href: '/eco-tourism' },
       { label: 'Wildlife', href: '/wildlife' },
       { label: 'Waterfalls', href: '/waterfalls' },
-      { label: 'Heritage Sites', href: '/heritage' },
+      { label: 'Heritage Sites', href: '/culture-heritage' },
     ],
   },
   {
@@ -69,7 +69,7 @@ export const FOOTER_COLUMNS: FooterColumn[] = [
     heading: 'Community',
     links: [
       { label: 'Local Experiences', href: '/local-experiences' },
-      { label: 'Become a Host', href: '/become-host' },
+      { label: 'Become a Host', href: '/host-onboarding' },
       { label: 'Artisan Marketplace', href: '/marketplace' },
       { label: 'Community Partners', href: '/partners' },
     ],
@@ -79,7 +79,7 @@ export const FOOTER_COLUMNS: FooterColumn[] = [
     links: [
       { label: 'Help Center', href: '/help' },
       { label: 'Safety Information', href: '/safety' },
-      { label: 'Emergency Contacts', href: '/emergency' },
+      { label: 'Emergency Contacts', href: '/sos' },
       { label: 'Privacy Policy', href: '/privacy' },
       { label: 'Terms & Conditions', href: '/terms' },
     ],

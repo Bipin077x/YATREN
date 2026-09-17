@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { BrandLogo } from './BrandLogo'
 import {
   LANGUAGES,
@@ -15,6 +16,7 @@ export interface DesktopNavbarProps {
   notificationCount?: number
   language?: LanguageCode
   isAuthenticated?: boolean
+  userRoles?: string[]
   onNavigate?: (href: string) => void
   onSOS?: () => void
 }
@@ -92,9 +94,11 @@ export function DesktopNavbar({
   notificationCount = 3,
   language = 'en',
   isAuthenticated = false,
+  userRoles = [],
   onNavigate,
   onSOS,
 }: DesktopNavbarProps) {
+  const { t, i18n } = useTranslation()
   const isScrolled = useScrollNavbar()
   const [languageOpen, setLanguageOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
@@ -103,8 +107,9 @@ export function DesktopNavbar({
   const profileRef = useRef<HTMLDivElement>(null)
   const mobileMenuRef = useRef<HTMLDivElement>(null)
 
+  const currentLanguageCode = i18n.language || language || 'en'
   const selectedLanguage =
-    LANGUAGES.find((item) => item.code === language) ?? LANGUAGES[0]
+    LANGUAGES.find((item) => item.code === currentLanguageCode) ?? LANGUAGES[0]
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -196,7 +201,7 @@ export function DesktopNavbar({
                     }}
                   >
                     <span className="text-xl">{item.emoji}</span>
-                    <span className="text-base">{item.label}</span>
+                    <span className="text-base">{t(`nav.${item.id}`, item.label)}</span>
                   </button>
                 )
               })}
@@ -240,8 +245,8 @@ export function DesktopNavbar({
                     {item.emoji}
                   </span>
                   <span className="whitespace-nowrap">
-                    <span className="hidden xl:inline">{item.label}</span>
-                    <span className="xl:hidden">{item.shortLabel}</span>
+                    <span className="hidden xl:inline">{t(`nav.${item.id}`, item.label)}</span>
+                    <span className="xl:hidden">{t(`nav.${item.id}-short`, item.shortLabel)}</span>
                   </span>
                   {isActive && (
                     <span
@@ -314,11 +319,14 @@ export function DesktopNavbar({
                     aria-selected={lang.code === language}
                     className={[
                       'flex w-full items-center justify-between gap-3 px-3.5 py-2 text-left text-sm transition-colors duration-150',
-                      lang.code === language
+                      lang.code === currentLanguageCode
                         ? 'bg-forest-900/5 font-medium text-forest-800'
                         : 'text-earth-700 hover:bg-beige-100',
                     ].join(' ')}
-                    onClick={() => setLanguageOpen(false)}
+                    onClick={() => {
+                      i18n.changeLanguage(lang.code)
+                      setLanguageOpen(false)
+                    }}
                   >
                     <span>{lang.label}</span>
                     <span className="text-xs text-earth-600/70">{lang.native}</span>
@@ -391,36 +399,121 @@ export function DesktopNavbar({
                 <div
                   role="menu"
                   aria-label="Account"
-                  className="absolute right-0 top-[calc(100%+8px)] min-w-[200px] overflow-hidden rounded-[var(--radius-navbar)] border border-beige-200 bg-white py-1.5 shadow-[0_8px_32px_rgba(26,61,43,0.12)]"
+                  className="absolute right-0 top-[calc(100%+8px)] min-w-[220px] overflow-hidden rounded-[var(--radius-navbar)] border border-beige-200 bg-white py-1.5 shadow-[0_8px_32px_rgba(26,61,43,0.12)]"
                 >
-                  {['Dashboard', 'My Profile', 'Saved Places', 'Settings', 'Sign Out'].map(
-                    (item) => (
+                  {/* Traveler Section — always visible */}
+                  {[
+                    { label: 'My Profile', href: '/profile' },
+                    { label: 'My Trips', href: '/my-trips' },
+                    { label: 'Saved Places', href: '/saved' },
+                  ].map((item) => (
+                    <button
+                      key={item.label}
+                      type="button"
+                      role="menuitem"
+                      className="flex w-full px-3.5 py-2 text-left text-sm text-earth-700 transition-colors duration-150 hover:bg-beige-100 hover:text-forest-800"
+                      onClick={() => {
+                        setProfileOpen(false)
+                        if (onNavigate) onNavigate(item.href)
+                      }}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+
+                  {/* Divider */}
+                  <div className="my-1.5 h-px bg-beige-200" />
+
+                  {/* Provider Upsell — shown if user does NOT have HOST role */}
+                  {!userRoles.includes('HOST') && !userRoles.includes('ADMIN') && (
+                    <>
                       <button
-                        key={item}
                         type="button"
                         role="menuitem"
-                        className="flex w-full px-3.5 py-2 text-left text-sm text-earth-700 transition-colors duration-150 hover:bg-beige-100 hover:text-forest-800"
-                        onClick={async () => {
+                        className="flex w-full px-3.5 py-2 text-left text-sm text-forest-700 font-medium transition-colors duration-150 hover:bg-beige-100"
+                        onClick={() => {
                           setProfileOpen(false)
-                          if (item === 'Sign Out') {
-                            const { supabase } = await import('../../lib/supabase')
-                            await supabase.auth.signOut()
-                            if (onNavigate) onNavigate('/home')
-                          } else if (item === 'Dashboard') {
-                            if (onNavigate) onNavigate('/dashboard')
-                          } else if (item === 'My Profile') {
-                            if (onNavigate) onNavigate('/profile')
-                          } else if (item === 'Saved Places') {
-                            if (onNavigate) onNavigate('/saved')
-                          } else if (item === 'Settings') {
-                            if (onNavigate) onNavigate('/profile?tab=settings')
-                          }
+                          if (onNavigate) onNavigate('/apply/property')
                         }}
                       >
-                        {item}
+                        🏡 List Your Property
                       </button>
-                    ),
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="flex w-full px-3.5 py-2 text-left text-sm text-forest-700 font-medium transition-colors duration-150 hover:bg-beige-100"
+                        onClick={() => {
+                          setProfileOpen(false)
+                          if (onNavigate) onNavigate('/apply/experience')
+                        }}
+                      >
+                        🧭 Become a Local Host
+                      </button>
+                      <div className="my-1.5 h-px bg-beige-200" />
+                    </>
                   )}
+
+                  {/* Host Section — shown if HOST role */}
+                  {userRoles.includes('HOST') && (
+                    <>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="flex w-full px-3.5 py-2 text-left text-sm font-medium text-forest-800 transition-colors duration-150 hover:bg-beige-100"
+                        onClick={() => {
+                          setProfileOpen(false)
+                          if (onNavigate) onNavigate('/host-dashboard')
+                        }}
+                      >
+                        📊 Host Dashboard
+                      </button>
+                      <div className="my-1.5 h-px bg-beige-200" />
+                    </>
+                  )}
+
+                  {/* Admin Section — shown if ADMIN role */}
+                  {userRoles.includes('ADMIN') && (
+                    <>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="flex w-full px-3.5 py-2 text-left text-sm font-medium text-forest-800 transition-colors duration-150 hover:bg-beige-100"
+                        onClick={() => {
+                          setProfileOpen(false)
+                          if (onNavigate) onNavigate('/admin')
+                        }}
+                      >
+                        🛡️ Admin Dashboard
+                      </button>
+                      <div className="my-1.5 h-px bg-beige-200" />
+                    </>
+                  )}
+
+                  {/* Settings & Sign Out — always visible */}
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="flex w-full px-3.5 py-2 text-left text-sm text-earth-700 transition-colors duration-150 hover:bg-beige-100 hover:text-forest-800"
+                    onClick={() => {
+                      setProfileOpen(false)
+                      if (onNavigate) onNavigate('/profile?tab=settings')
+                    }}
+                  >
+                    Settings
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="flex w-full px-3.5 py-2 text-left text-sm text-red-600 transition-colors duration-150 hover:bg-red-50"
+                    onClick={async () => {
+                      setProfileOpen(false)
+                      const { supabase } = await import('../../lib/supabase')
+                      await supabase.auth.signOut()
+                      if (onNavigate) onNavigate('/home')
+                    }}
+                  >
+                    Sign Out
+                  </button>
                 </div>
               )}
             </div>

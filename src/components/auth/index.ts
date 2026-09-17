@@ -1,2 +1,2 @@
-export { AuthFlowPage } from './AuthFlowPage'
-export type { AuthFlowPageProps } from './AuthFlowPage'
+export { LoginPage } from './LoginPage'
+export type { LoginPageProps } from './LoginPage'

@@ -5,6 +5,7 @@ import { AdminAnalyticsController } from '../controllers/admin/admin.analytics.c
 import { requirePermission } from '../middlewares/rbacMiddleware';
 import { authenticate } from '../middlewares/authMiddleware';
 import { AdminCMSController } from '../controllers/admin/admin.cms.controller';
+import { getPendingApplications, approveApplication } from '../controllers/admin.application.controller';
 
 const router = Router();
 
@@ -44,5 +45,11 @@ router.get('/products', requirePermission('content.read'), AdminCMSController.li
 router.post('/products', requirePermission('content.create'), AdminCMSController.createProduct);
 router.post('/products/:id/publish', requirePermission('content.publish'), AdminCMSController.publishProduct);
 router.post('/products/:id/unpublish', requirePermission('content.publish'), AdminCMSController.unpublishProduct);
+
+// ---------------------------------------------------------
+// Application Verification
+// ---------------------------------------------------------
+router.get('/applications/pending', requirePermission('users.read'), getPendingApplications);
+router.post('/applications/:type/:id/approve', requirePermission('roles.manage'), approveApplication);
 
 export default router;

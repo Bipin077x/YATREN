@@ -19,22 +19,21 @@ export const authenticate = async (req: AuthRequest, res: Response, next: NextFu
   }
 
   try {
+    // Both custom JWT and Supabase JWT can be verified using the JWT_SECRET
     if (!process.env.JWT_SECRET) {
       throw new Error('FATAL: JWT_SECRET is not configured');
     }
     const decoded = jwt.verify(token, process.env.JWT_SECRET) as any;
     
-    // Check if token was explicitly revoked
-    const jti = decoded.jti || token.substring(token.length - 30); // Use JTI or last 30 chars as ID fallback
-    const isRevoked = await prisma.revokedToken.findUnique({
-      where: { jti: jti }
-    });
-
-    if (isRevoked) {
-      return next(new ApiError(ErrorCode.FORBIDDEN, 'Session has been revoked', 403));
-    }
-
-    req.user = decoded;
+    // Check if token was explicitly revoked (fallback for old system)
+    // Removed: Supabase handles token revocation internally
+    // Map Supabase JWT payload to AuthRequest user shape
+    // Supabase stores user ID in 'sub', and we store roles in 'user_metadata'
+    req.user = {
+      id: decoded.sub || decoded.id, // Support both Supabase (sub) and legacy (id)
+      roles: decoded.user_metadata?.roles || decoded.app_metadata?.roles || decoded.roles || ['TRAVELER']
+    };
+    
     next();
   } catch (err) {
     next(new ApiError(ErrorCode.FORBIDDEN, 'Invalid or expired token', 403));

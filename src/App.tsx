@@ -63,15 +63,23 @@ const AdminSystemWorkspace = lazy(() => import('./components/admin-system').then
 const AdminSettingsWorkspace = lazy(() => import('./components/admin-settings').then(m => ({ default: m.AdminSettingsWorkspace })))
 const AdminAuditWorkspace = lazy(() => import('./components/admin-audit').then(m => ({ default: m.AdminAuditWorkspace })))
 const AdminDocumentsWorkspace = lazy(() => import('./components/admin-documents').then(m => ({ default: m.AdminDocumentsWorkspace })))
-const AuthFlowPage = lazy(() => import('./components/auth').then(m => ({ default: m.AuthFlowPage })))
+const LoginPage = lazy(() => import('./components/auth').then(m => ({ default: m.LoginPage })))
 const HostOnboardingPage = lazy(() => import('./components/host-onboarding').then(m => ({ default: m.HostOnboardingPage })))
+const PropertyApplicationPage = lazy(() => import('./components/host-onboarding').then(m => ({ default: m.PropertyApplicationPage })))
+const ArtisanApplicationPage = lazy(() => import('./components/host-onboarding').then(m => ({ default: m.ArtisanApplicationPage })))
 const HostDashboardPage = lazy(() => import('./components/host-dashboard').then(m => ({ default: m.HostDashboardPage })))
 const ArtisanDashboardPage = lazy(() => import('./components/artisan-dashboard').then(m => ({ default: m.ArtisanDashboardPage })))
 const ExplorePage = lazy(() => import('./components/explore').then(m => ({ default: m.ExplorePage })))
+const InteractiveMapPage = lazy(() => import('./components/gis').then(m => ({ default: m.InteractiveMapPage })))
+const ContentPage = lazy(() => import('./components/common').then(m => ({ default: m.ContentPage })))
+const ComingSoonPage = lazy(() => import('./components/common').then(m => ({ default: m.ComingSoonPage })))
+const CommunityPartnersPage = lazy(() => import('./components/partners').then(m => ({ default: m.CommunityPartnersPage })))
+const TravelGuidesPage = lazy(() => import('./components/guides').then(m => ({ default: m.TravelGuidesPage })))
+const SafetyInformationPage = lazy(() => import('./components/safety').then(m => ({ default: m.SafetyInformationPage })))
 
 function App() {
   const [activeItem, setActiveItem] = useState<NavItemId>('home')
-  const [page, setPage] = useState<'home' | 'dashboard' | 'explore' | 'ai-planner' | 'eco-tourism' | 'culture' | 'local-experiences' | 'eco-stays' | 'stay-details' | 'marketplace' | 'my-trips' | 'saved' | 'destination' | 'experience-details' | 'product-details' | 'checkout' | 'profile' | 'notifications' | 'sos' | 'auth' | 'admin' | 'admin-verification' | 'admin-safety' | 'admin-finance' | 'admin-content' | 'admin-destinations' | 'admin-experiences' | 'admin-marketplace' | 'admin-culture' | 'admin-eco' | 'admin-eco-stays' | 'admin-users' | 'admin-reviews' | 'admin-analytics' | 'admin-sos' | 'eco-stay-details' | 'heritage-details' | 'admin-notifications' | 'admin-ai' | 'admin-bookings' | 'admin-support' | 'admin-disputes' | 'admin-system' | 'admin-settings' | 'admin-seo' | 'admin-a11y' | 'admin-localization' | 'admin-privacy' | 'admin-audit' | 'admin-documents' | 'host-onboarding' | 'host-dashboard' | 'artisan-dashboard' | 'none'>('home')
+  const [page, setPage] = useState<'home' | 'dashboard' | 'explore' | 'map' | 'wildlife' | 'waterfalls' | 'guides' | 'routes' | 'partners' | 'help' | 'safety' | 'privacy' | 'terms' | 'ai-planner' | 'eco-tourism' | 'culture' | 'local-experiences' | 'eco-stays' | 'stay-details' | 'marketplace' | 'my-trips' | 'saved' | 'destination' | 'experience-details' | 'product-details' | 'checkout' | 'profile' | 'notifications' | 'sos' | 'auth' | 'admin' | 'admin-verification' | 'admin-safety' | 'admin-finance' | 'admin-content' | 'admin-destinations' | 'admin-experiences' | 'admin-marketplace' | 'admin-culture' | 'admin-eco' | 'admin-eco-stays' | 'admin-users' | 'admin-reviews' | 'admin-analytics' | 'admin-sos' | 'eco-stay-details' | 'heritage-details' | 'admin-notifications' | 'admin-ai' | 'admin-bookings' | 'admin-support' | 'admin-disputes' | 'admin-system' | 'admin-settings' | 'admin-seo' | 'admin-a11y' | 'admin-localization' | 'admin-privacy' | 'admin-audit' | 'admin-documents' | 'host-onboarding' | 'property-application' | 'experience-application' | 'artisan-application' | 'host-dashboard' | 'artisan-dashboard' | 'none'>('home')
   const [navParams, setNavParams] = useState<Record<string, string>>({})
   const [session, setSession] = useState<Session | null>(null)
 
@@ -116,19 +124,40 @@ function App() {
     }
 
     // Protected routes guard
-    const isProtected = ['profile', 'my-trips', 'saved', 'notifications', 'checkout', 'host-dashboard', 'artisan-dashboard'].includes(match);
+    const isProtected = ['profile', 'my-trips', 'saved', 'notifications', 'checkout', 'property-application', 'experience-application'].includes(match);
     const isAdminRoute = match.startsWith('admin');
+    const isHostRoute = ['host-dashboard', 'host-onboarding'].includes(match);
+    const isArtisanRoute = match === 'artisan-dashboard';
     
-    if ((isProtected || isAdminRoute) && !session) {
+    if ((isProtected || isAdminRoute || isHostRoute || isArtisanRoute) && !session) {
       setPage('auth');
       window.scrollTo({ top: 0 });
       return;
     }
 
+    const userRoles: string[] = session?.user?.user_metadata?.roles || [];
+
     if (isAdminRoute && session) {
-      const role = session.user?.user_metadata?.role;
-      if (role !== 'admin') {
+      if (!userRoles.includes('ADMIN')) {
         alert("Access Denied: Admin privileges required.");
+        setPage('home');
+        window.scrollTo({ top: 0 });
+        return;
+      }
+    }
+
+    if (isHostRoute && session) {
+      if (!userRoles.includes('HOST') && !userRoles.includes('ADMIN')) {
+        alert("Access Denied: Host privileges required.");
+        setPage('home');
+        window.scrollTo({ top: 0 });
+        return;
+      }
+    }
+
+    if (isArtisanRoute && session) {
+      if (!userRoles.includes('ARTISAN') && !userRoles.includes('ADMIN')) {
+        alert("Access Denied: Artisan privileges required.");
         setPage('home');
         window.scrollTo({ top: 0 });
         return;
@@ -246,10 +275,16 @@ function App() {
     } else if (['admin-settings', 'admin-seo', 'admin-a11y', 'admin-localization', 'admin-privacy', 'admin-audit'].includes(match)) {
       setPage(match as any)
       window.scrollTo({ top: 0 })
+    } else if (['map', 'wildlife', 'waterfalls', 'guides', 'routes', 'partners', 'help', 'safety', 'privacy', 'terms'].includes(match)) {
+      setPage(match as any)
+      window.scrollTo({ top: 0 })
     } else if (match === 'auth' || match === 'login' || match === 'signup') {
       setPage('auth')
       window.scrollTo({ top: 0 })
-    } else if (match === 'host-onboarding') {
+    } else if (match === 'apply/property') {
+      setPage('property-application')
+      window.scrollTo({ top: 0 })
+    } else if (match === 'apply/experience' || match === 'host-onboarding') {
       setPage('host-onboarding')
       window.scrollTo({ top: 0 })
     } else if (match === 'host-dashboard') {
@@ -291,6 +326,7 @@ function App() {
           activeItem={activeItem}
           isAuthenticated={!!session}
           userName={session?.user?.user_metadata?.full_name || session?.user?.email?.split('@')[0] || 'Traveler'}
+          userRoles={session?.user?.user_metadata?.roles || []}
           onNavigate={handleNavigate}
           onSOS={() => window.alert('Emergency assistance requested')}
         />
@@ -310,6 +346,27 @@ function App() {
         <AdminContentWorkspace onNavigate={handleNavigate} />
       ) : page === 'explore' ? (
         <ExplorePage onNavigate={handleNavigate} />
+      ) : page === 'map' ? (
+        <InteractiveMapPage onNavigate={handleNavigate} />
+      ) : page === 'guides' ? (
+        <TravelGuidesPage onNavigate={handleNavigate} />
+      ) : ['wildlife', 'waterfalls', 'routes'].includes(page) ? (
+        <ComingSoonPage 
+          onNavigate={handleNavigate} 
+          title={page.charAt(0).toUpperCase() + page.slice(1)} 
+          subtitle="This feature is currently under development. Check back soon for exciting updates!" 
+        />
+      ) : page === 'partners' ? (
+        <CommunityPartnersPage onNavigate={handleNavigate} />
+      ) : page === 'safety' ? (
+        <SafetyInformationPage onNavigate={handleNavigate} />
+      ) : ['help', 'privacy', 'terms'].includes(page) ? (
+        <ContentPage 
+          onNavigate={handleNavigate} 
+          title={page.charAt(0).toUpperCase() + page.slice(1)} 
+          subtitle="Information and documentation for our community." 
+          content="This page contains detailed documentation. Content will be updated shortly." 
+        />
       ) : page === 'ai-planner' ? (
         <AiPlannerPage onNavigate={handleNavigate} />
       ) : page === 'eco-tourism' ? (
@@ -395,8 +452,12 @@ function App() {
       ) : page === 'admin-documents' ? (
         <AdminDocumentsWorkspace onNavigate={handleNavigate} />
       ) : page === 'auth' ? (
-        <AuthFlowPage onNavigate={handleNavigate} />
-      ) : page === 'host-onboarding' ? (
+        <LoginPage onNavigate={handleNavigate} />
+      ) : page === 'property-application' ? (
+        <PropertyApplicationPage onNavigate={handleNavigate} />
+      ) : page === 'artisan-application' ? (
+        <ArtisanApplicationPage onNavigate={handleNavigate} />
+      ) : page === 'host-onboarding' || page === 'experience-application' ? (
         <HostOnboardingPage onNavigate={handleNavigate} />
       ) : page === 'host-dashboard' ? (
         <HostDashboardPage onNavigate={handleNavigate} />

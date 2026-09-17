@@ -11,3 +11,5 @@ export {
   type SelectedLocation,
   type TourismCategory,
 } from './gisConfig'
+export { InteractiveMapPage } from './InteractiveMapPage'
+export type { InteractiveMapPageProps } from './InteractiveMapPage'

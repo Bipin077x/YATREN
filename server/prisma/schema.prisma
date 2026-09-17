@@ -144,14 +144,14 @@ enum InventoryTransactionType {
 // USER & SECURITY DOMAIN
 // ----------------------------------------------------------------------------
 model User {
-  id             String       @id @default(uuid())
-  email          String       @unique
-  phone          String?      @unique
-  password_hash  String
-  status         UserStatus   @default(PENDING)
-  roles          Role[]       @default([TRAVELER])
-  created_at     DateTime     @default(now())
-  updated_at     DateTime     @updatedAt
+  id            String     @id @default(uuid())
+  email         String     @unique
+  phone         String?    @unique
+  password_hash String
+  status        UserStatus @default(PENDING)
+  roles         Role[]     @default([TRAVELER])
+  created_at    DateTime   @default(now())
+  updated_at    DateTime   @updatedAt
 
   // Profiles
   travelerProfile TravelerProfile?
@@ -160,69 +160,74 @@ model User {
   adminProfile    AdminProfile?
 
   // Relationships
-  destinationsCreated Destination[]     @relation("DestCreatedBy")
-  destinationsUpdated Destination[]     @relation("DestUpdatedBy")
-  contentVersions ContentVersion[]    @relation("VersionAuthor")
-  bookings        Booking[]
-  orders          Order[]
-  listings        Listing[]
-  products        Product[]
-  reviewsWritten  Review[]          @relation("ReviewAuthor")
-  favorites       Favorite[]
-  trips           Trip[]
-  notifications   Notification[]
-  conversations   ConversationParticipant[]
-  messages        Message[]
-  auditLogs       AuditLog[]        @relation("AuditActor")
-  consents        Consent[]
-  privacyRequests PrivacyRequest[]
-  safetyIncidents SafetyIncident[]  @relation("IncidentReporter")
-  cart            Cart?
-  payouts         Payout[]
-  
+  destinationsCreated Destination[]             @relation("DestCreatedBy")
+  destinationsUpdated Destination[]             @relation("DestUpdatedBy")
+  contentVersions     ContentVersion[]          @relation("VersionAuthor")
+  bookings            Booking[]
+  orders              Order[]
+  listings            Listing[]
+  products            Product[]
+  reviewsWritten      Review[]                  @relation("ReviewAuthor")
+  favorites           Favorite[]
+  trips               Trip[]
+  notifications       Notification[]
+  conversations       ConversationParticipant[]
+  messages            Message[]
+  auditLogs           AuditLog[]                @relation("AuditActor")
+  consents            Consent[]
+  privacyRequests     PrivacyRequest[]
+  safetyIncidents     SafetyIncident[]          @relation("IncidentReporter")
+  cart                Cart?
+  payouts             Payout[]
+
   notificationPreferences NotificationPreference[]
   deviceTokens            DeviceToken[]
   communicationJobs       CommunicationJob[]
+
+  // Application Relations
+  propertyApplications   PropertyApplication[]
+  experienceApplications ExperienceApplication[]
+  artisanApplications    ArtisanApplication[]
 }
 
 model TravelerProfile {
-  id                      String   @id @default(uuid())
-  user_id                 String   @unique
-  user                    User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  display_name            String?
-  profile_image_url       String?
-  language                String   @default("en")
-  preferences             Json?
-  accessibility_prefs     Json?
-  created_at              DateTime @default(now())
-  updated_at              DateTime @updatedAt
+  id                  String   @id @default(uuid())
+  user_id             String   @unique
+  user                User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  display_name        String?
+  profile_image_url   String?
+  language            String   @default("en")
+  preferences         Json?
+  accessibility_prefs Json?
+  created_at          DateTime @default(now())
+  updated_at          DateTime @updatedAt
 }
 
 model HostProfile {
-  id                 String               @id @default(uuid())
-  user_id            String               @unique
-  user               User                 @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  business_name      String
-  description        String?
-  contact_email      String?
-  contact_phone      String?
-  verification_status VerificationStatus  @default(PENDING)
-  created_at         DateTime             @default(now())
-  updated_at         DateTime             @updatedAt
+  id                  String             @id @default(uuid())
+  user_id             String             @unique
+  user                User               @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  business_name       String
+  description         String?
+  contact_email       String?
+  contact_phone       String?
+  verification_status VerificationStatus @default(PENDING)
+  created_at          DateTime           @default(now())
+  updated_at          DateTime           @updatedAt
 
   verificationRecords VerificationRecord[]
 }
 
 model ArtisanProfile {
-  id                 String               @id @default(uuid())
-  user_id            String               @unique
-  user               User                 @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  business_name      String
-  description        String?
-  location_text      String?
-  verification_status VerificationStatus  @default(PENDING)
-  created_at         DateTime             @default(now())
-  updated_at         DateTime             @updatedAt
+  id                  String             @id @default(uuid())
+  user_id             String             @unique
+  user                User               @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  business_name       String
+  description         String?
+  location_text       String?
+  verification_status VerificationStatus @default(PENDING)
+  created_at          DateTime           @default(now())
+  updated_at          DateTime           @updatedAt
 
   verificationRecords VerificationRecord[]
 }
@@ -238,11 +243,11 @@ model AdminProfile {
 }
 
 model RevokedToken {
-  id          String   @id @default(uuid())
-  jti         String   @unique
-  user_id     String
-  revoked_at  DateTime @default(now())
-  expires_at  DateTime
+  id         String   @id @default(uuid())
+  jti        String   @unique
+  user_id    String
+  revoked_at DateTime @default(now())
+  expires_at DateTime
 
   @@index([jti])
   @@index([expires_at]) // Used to safely clean up expired tokens from the revocation list
@@ -250,16 +255,16 @@ model RevokedToken {
 
 model VerificationRecord {
   id          String             @id @default(uuid())
-  entity_id   String             // Could be host_id or artisan_id
-  entity_type String             // 'HOST', 'ARTISAN', 'LISTING'
+  entity_id   String // Could be host_id or artisan_id
+  entity_type String // 'HOST', 'ARTISAN', 'LISTING'
   reviewer_id String?
   decision    VerificationStatus
   reason      String?
   timestamp   DateTime           @default(now())
 
-  hostProfile    HostProfile?    @relation(fields: [hostProfileId], references: [id])
-  hostProfileId  String?
-  artisanProfile ArtisanProfile? @relation(fields: [artisanProfileId], references: [id])
+  hostProfile      HostProfile?    @relation(fields: [hostProfileId], references: [id])
+  hostProfileId    String?
+  artisanProfile   ArtisanProfile? @relation(fields: [artisanProfileId], references: [id])
   artisanProfileId String?
 }
 
@@ -267,66 +272,67 @@ model VerificationRecord {
 // TOURISM ASSETS DOMAIN
 // ----------------------------------------------------------------------------
 model Destination {
-  id                String         @id @default(uuid())
+  id                String        @id @default(uuid())
   name              String
-  slug              String         @unique
+  slug              String        @unique
   short_description String?
   description       String
   district          String?
-  state             String         @default("Jharkhand")
+  state             String        @default("Jharkhand")
   latitude          Float?
   longitude         Float?
-  status            ContentStatus  @default(DRAFT)
-  categories        String[]       // e.g., ["Waterfall", "Culture"]
-  highlights        String[]       // e.g., ["Scenic", "Family Friendly"]
-  media             Json?          // Array of { url, alt, caption }
+  status            ContentStatus @default(DRAFT)
+  categories        String[] // e.g., ["Waterfall", "Culture"]
+  highlights        String[] // e.g., ["Scenic", "Family Friendly"]
+  media             Json? // Array of { url, alt, caption }
   seo_metadata      Json?
-  
+
   // Image Management System
-  image_url         String?
-  image_source      String?
-  image_source_url  String?
-  image_status      String         @default("AUTO")
-  admin_image_url   String?
-  
-  created_by_id     String?
-  created_by        User?          @relation("DestCreatedBy", fields: [created_by_id], references: [id])
-  updated_by_id     String?
-  updated_by        User?          @relation("DestUpdatedBy", fields: [updated_by_id], references: [id])
-  version           Int            @default(1)
+  image_url        String?
+  image_source     String?
+  image_source_url String?
+  image_status     String  @default("AUTO")
+  admin_image_url  String?
 
-  created_at        DateTime       @default(now())
-  updated_at        DateTime       @updatedAt
-  deleted_at        DateTime?
+  created_by_id String?
+  created_by    User?   @relation("DestCreatedBy", fields: [created_by_id], references: [id])
+  updated_by_id String?
+  updated_by    User?   @relation("DestUpdatedBy", fields: [updated_by_id], references: [id])
+  version       Int     @default(1)
 
-  experiences       Experience[]
-  favorites         Favorite[]
+  created_at DateTime  @default(now())
+  updated_at DateTime  @updatedAt
+  deleted_at DateTime?
+
+  experiences Experience[]
+  favorites   Favorite[]
 
   @@index([status, district])
   @@index([name])
 }
 
 model Experience {
-  id             String         @id @default(uuid())
+  id             String        @id @default(uuid())
   host_id        String
   destination_id String
   name           String
   description    String
   duration_mins  Int
   capacity       Int
-  price          Decimal        @db.Decimal(10, 2)
-  status         ContentStatus  @default(DRAFT)
+  price          Decimal       @db.Decimal(10, 2)
+  status         ContentStatus @default(DRAFT)
+  source_type    String        @default("CURATED") // CURATED | HOST_SUBMITTED
   latitude       Float?
   longitude      Float?
   media          Json?
   seo_metadata   Json?
 
-  created_at     DateTime       @default(now())
-  updated_at     DateTime       @updatedAt
-  deleted_at     DateTime?
+  created_at DateTime  @default(now())
+  updated_at DateTime  @updatedAt
+  deleted_at DateTime?
 
-  destination    Destination    @relation(fields: [destination_id], references: [id])
-  favorites      Favorite[]
+  destination        Destination         @relation(fields: [destination_id], references: [id])
+  favorites          Favorite[]
   availabilityBlocks AvailabilityBlock[]
 
   @@index([destination_id])
@@ -334,68 +340,68 @@ model Experience {
 }
 
 model EcoStay {
-  id          String         @id @default(uuid())
-  host_id     String
-  name        String
-  description String
-  location    String
-  latitude    Float?
-  longitude   Float?
-  capacity    Int
-  price       Decimal        @db.Decimal(10, 2)
-  amenities   String[]
-  status      ContentStatus  @default(DRAFT)
-  media       Json?
+  id           String        @id @default(uuid())
+  host_id      String
+  name         String
+  description  String
+  location     String
+  latitude     Float?
+  longitude    Float?
+  capacity     Int
+  price        Decimal       @db.Decimal(10, 2)
+  amenities    String[]
+  status       ContentStatus @default(DRAFT)
+  media        Json?
   seo_metadata Json?
 
-  created_at  DateTime       @default(now())
-  updated_at  DateTime       @updatedAt
-  deleted_at  DateTime?
+  created_at DateTime  @default(now())
+  updated_at DateTime  @updatedAt
+  deleted_at DateTime?
 
-  favorites   Favorite[]
+  favorites          Favorite[]
   availabilityBlocks AvailabilityBlock[]
 }
 
 model ContentVersion {
   id          String   @id @default(uuid())
-  entity_type String   // 'DESTINATION', 'EXPERIENCE', 'ECOSTAY'
+  entity_type String // 'DESTINATION', 'EXPERIENCE', 'ECOSTAY'
   entity_id   String
   version     Int
   author_id   String
   author      User     @relation("VersionAuthor", fields: [author_id], references: [id])
-  snapshot    Json     // The complete state of the entity at the time of publication
+  snapshot    Json // The complete state of the entity at the time of publication
   created_at  DateTime @default(now())
 
   @@unique([entity_type, entity_id, version])
 }
 
 model AvailabilityBlock {
-  id              String   @id @default(uuid())
-  resource_type   String   // 'EXPERIENCE' or 'ECOSTAY'
-  resource_id     String
-  start_time      DateTime
-  end_time        DateTime
-  reason          String?
-  created_at      DateTime @default(now())
+  id            String   @id @default(uuid())
+  resource_type String // 'EXPERIENCE' or 'ECOSTAY'
+  resource_id   String
+  start_time    DateTime
+  end_time      DateTime
+  reason        String?
+  created_at    DateTime @default(now())
 
-  experience      Experience? @relation(fields: [experienceId], references: [id])
-  experienceId    String?
-  ecoStay         EcoStay?    @relation(fields: [ecoStayId], references: [id])
-  ecoStayId       String?
+  experience   Experience? @relation(fields: [experienceId], references: [id])
+  experienceId String?
+  ecoStay      EcoStay?    @relation(fields: [ecoStayId], references: [id])
+  ecoStayId    String?
 
   @@index([resource_type, resource_id])
   @@index([start_time, end_time])
 }
 
 model Listing {
-  id          String   @id @default(uuid())
+  id          String    @id @default(uuid())
   host_id     String
-  host        User     @relation(fields: [host_id], references: [id])
+  host        User      @relation(fields: [host_id], references: [id])
   title       String
   description String
-  status      String   @default("ACTIVE")
-  created_at  DateTime @default(now())
-  updated_at  DateTime @updatedAt
+  status      String    @default("ACTIVE")
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
   deleted_at  DateTime?
 }
 
@@ -403,51 +409,51 @@ model Listing {
 // MARKETPLACE DOMAIN
 // ----------------------------------------------------------------------------
 model Product {
-  id          String         @id @default(uuid())
-  artisan_id  String
-  artisan     User           @relation(fields: [artisan_id], references: [id])
-  name        String
-  slug        String         @unique
-  description String
-  categories  String[]       // e.g. ["Handicrafts", "Textiles"]
-  status      ProductStatus  @default(DRAFT)
-  media       Json?          // Array of { url, type }
-  origin      String?
+  id                String        @id @default(uuid())
+  artisan_id        String
+  artisan           User          @relation(fields: [artisan_id], references: [id])
+  name              String
+  slug              String        @unique
+  description       String
+  categories        String[] // e.g. ["Handicrafts", "Textiles"]
+  status            ProductStatus @default(DRAFT)
+  media             Json? // Array of { url, type }
+  origin            String?
   care_instructions String?
-  created_at  DateTime       @default(now())
-  updated_at  DateTime       @updatedAt
-  deleted_at  DateTime?
+  created_at        DateTime      @default(now())
+  updated_at        DateTime      @updatedAt
+  deleted_at        DateTime?
 
-  variants    ProductVariant[]
-  favorites   Favorite[]
+  variants  ProductVariant[]
+  favorites Favorite[]
 
   @@index([artisan_id])
   @@index([status])
 }
 
 model ProductVariant {
-  id          String   @id @default(uuid())
-  product_id  String
-  product     Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
-  sku         String   @unique
-  name        String?  // e.g., "Large / Blue"
-  price       Decimal  @db.Decimal(10, 2)
-  currency    String   @default("INR")
-  attributes  Json?    // e.g., { "size": "L", "color": "Blue" }
+  id         String  @id @default(uuid())
+  product_id String
+  product    Product @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  sku        String  @unique
+  name       String? // e.g., "Large / Blue"
+  price      Decimal @db.Decimal(10, 2)
+  currency   String  @default("INR")
+  attributes Json? // e.g., { "size": "L", "color": "Blue" }
 
-  inventory   Inventory?
-  cartItems   CartItem[]
-  orderItems  OrderItem[]
+  inventory  Inventory?
+  cartItems  CartItem[]
+  orderItems OrderItem[]
 }
 
 model Inventory {
-  id         String          @id @default(uuid())
-  variant_id String          @unique
-  variant    ProductVariant  @relation(fields: [variant_id], references: [id], onDelete: Cascade)
-  available  Int             @default(0)
-  reserved   Int             @default(0)
-  sold       Int             @default(0)
-  updated_at DateTime        @updatedAt
+  id         String         @id @default(uuid())
+  variant_id String         @unique
+  variant    ProductVariant @relation(fields: [variant_id], references: [id], onDelete: Cascade)
+  available  Int            @default(0)
+  reserved   Int            @default(0)
+  sold       Int            @default(0)
+  updated_at DateTime       @updatedAt
 
   transactions InventoryTransaction[]
 }
@@ -458,7 +464,7 @@ model InventoryTransaction {
   inventory    Inventory                @relation(fields: [inventory_id], references: [id])
   type         InventoryTransactionType
   quantity     Int
-  reference_id String?                  // Order or Booking ID
+  reference_id String? // Order or Booking ID
   created_at   DateTime                 @default(now())
 }
 
@@ -469,14 +475,14 @@ model Booking {
   id              String        @id @default(uuid())
   traveler_id     String
   user            User          @relation(fields: [traveler_id], references: [id])
-  resource_type   String        // 'EXPERIENCE' or 'ECOSTAY'
+  resource_type   String // 'EXPERIENCE' or 'ECOSTAY'
   resource_id     String
   start_date      DateTime
   end_date        DateTime
   guests          Int
   amount          Decimal       @db.Decimal(10, 2)
-  tax_amount      Decimal       @db.Decimal(10, 2) @default(0)
-  discount_amount Decimal       @db.Decimal(10, 2) @default(0)
+  tax_amount      Decimal       @default(0) @db.Decimal(10, 2)
+  discount_amount Decimal       @default(0) @db.Decimal(10, 2)
   currency        String        @default("INR")
   status          BookingStatus @default(PENDING)
   idempotency_key String?       @unique
@@ -484,7 +490,7 @@ model Booking {
   created_at      DateTime      @default(now())
   updated_at      DateTime      @updatedAt
 
-  payments        Payment[]
+  payments Payment[]
 
   @@index([traveler_id])
   @@index([resource_type, resource_id])
@@ -492,13 +498,13 @@ model Booking {
 }
 
 model Cart {
-  id         String     @id @default(uuid())
-  user_id    String     @unique
-  user       User       @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  created_at DateTime   @default(now())
-  updated_at DateTime   @updatedAt
+  id         String   @id @default(uuid())
+  user_id    String   @unique
+  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
 
-  items      CartItem[]
+  items CartItem[]
 }
 
 model CartItem {
@@ -515,123 +521,123 @@ model CartItem {
 }
 
 model Order {
-  id          String      @id @default(uuid())
-  user_id     String
-  user        User        @relation(fields: [user_id], references: [id])
-  status      OrderStatus @default(PENDING)
-  subtotal    Decimal     @db.Decimal(10, 2)
-  discount    Decimal     @db.Decimal(10, 2) @default(0)
-  tax         Decimal     @db.Decimal(10, 2) @default(0)
-  shipping    Decimal     @db.Decimal(10, 2) @default(0)
-  total       Decimal     @db.Decimal(10, 2)
-  currency    String      @default("INR")
+  id               String      @id @default(uuid())
+  user_id          String
+  user             User        @relation(fields: [user_id], references: [id])
+  status           OrderStatus @default(PENDING)
+  subtotal         Decimal     @db.Decimal(10, 2)
+  discount         Decimal     @default(0) @db.Decimal(10, 2)
+  tax              Decimal     @default(0) @db.Decimal(10, 2)
+  shipping         Decimal     @default(0) @db.Decimal(10, 2)
+  total            Decimal     @db.Decimal(10, 2)
+  currency         String      @default("INR")
   shipping_address Json?
-  idempotency_key String? @unique
-  created_at  DateTime    @default(now())
-  updated_at  DateTime    @updatedAt
+  idempotency_key  String?     @unique
+  created_at       DateTime    @default(now())
+  updated_at       DateTime    @updatedAt
 
-  items       OrderItem[]
-  payments    Payment[]
+  items    OrderItem[]
+  payments Payment[]
 
   @@index([user_id])
   @@index([status])
 }
 
 model OrderItem {
-  id         String   @id @default(uuid())
+  id         String         @id @default(uuid())
   order_id   String
-  order      Order    @relation(fields: [order_id], references: [id], onDelete: Cascade)
+  order      Order          @relation(fields: [order_id], references: [id], onDelete: Cascade)
   variant_id String
   variant    ProductVariant @relation(fields: [variant_id], references: [id])
-  
+
   // Historical snapshots
   product_name String
-  sku        String
-  quantity   Int
-  unit_price Decimal  @db.Decimal(10, 2)
-  discount   Decimal  @db.Decimal(10, 2) @default(0)
-  tax        Decimal  @db.Decimal(10, 2) @default(0)
-  subtotal   Decimal  @db.Decimal(10, 2)
+  sku          String
+  quantity     Int
+  unit_price   Decimal @db.Decimal(10, 2)
+  discount     Decimal @default(0) @db.Decimal(10, 2)
+  tax          Decimal @default(0) @db.Decimal(10, 2)
+  subtotal     Decimal @db.Decimal(10, 2)
 }
 
 // ----------------------------------------------------------------------------
 // PAYMENTS & REFUNDS
 // ----------------------------------------------------------------------------
 model Payment {
-  id                 String        @id @default(uuid())
+  id                 String   @id @default(uuid())
   booking_id         String?
-  booking            Booking?      @relation(fields: [booking_id], references: [id])
+  booking            Booking? @relation(fields: [booking_id], references: [id])
   order_id           String?
-  order              Order?        @relation(fields: [order_id], references: [id])
-  provider           String        // 'STRIPE', 'RAZORPAY', etc.
-  provider_reference String?       @unique
-  idempotency_key    String?       @unique
-  
+  order              Order?   @relation(fields: [order_id], references: [id])
+  provider           String // 'STRIPE', 'RAZORPAY', etc.
+  provider_reference String?  @unique
+  idempotency_key    String?  @unique
+
   // Amount breakdown
-  subtotal           Decimal       @db.Decimal(10, 2) @default(0)
-  tax                Decimal       @db.Decimal(10, 2) @default(0)
-  fees               Decimal       @db.Decimal(10, 2) @default(0)
-  discount           Decimal       @db.Decimal(10, 2) @default(0)
-  amount             Decimal       @db.Decimal(10, 2) // Final total
+  subtotal Decimal @default(0) @db.Decimal(10, 2)
+  tax      Decimal @default(0) @db.Decimal(10, 2)
+  fees     Decimal @default(0) @db.Decimal(10, 2)
+  discount Decimal @default(0) @db.Decimal(10, 2)
+  amount   Decimal @db.Decimal(10, 2) // Final total
 
-  currency           String        @default("INR")
-  status             PaymentStatus @default(PENDING)
-  created_at         DateTime      @default(now())
-  updated_at         DateTime      @updatedAt
+  currency   String        @default("INR")
+  status     PaymentStatus @default(PENDING)
+  created_at DateTime      @default(now())
+  updated_at DateTime      @updatedAt
 
-  refunds            Refund[]
-  payouts            Payout[]
-  ledgerEntries      LedgerEntry[]
-  reconciliations    ReconciliationRecord[]
+  refunds         Refund[]
+  payouts         Payout[]
+  ledgerEntries   LedgerEntry[]
+  reconciliations ReconciliationRecord[]
 }
 
 model Refund {
-  id                 String   @id @default(uuid())
+  id                 String        @id @default(uuid())
   payment_id         String
-  payment            Payment  @relation(fields: [payment_id], references: [id])
-  amount             Decimal  @db.Decimal(10, 2)
+  payment            Payment       @relation(fields: [payment_id], references: [id])
+  amount             Decimal       @db.Decimal(10, 2)
   reason             String?
   status             PaymentStatus @default(PENDING)
-  provider_reference String?  @unique
-  idempotency_key    String?  @unique
-  created_at         DateTime @default(now())
+  provider_reference String?       @unique
+  idempotency_key    String?       @unique
+  created_at         DateTime      @default(now())
 }
 
 model Payout {
-  id                 String       @id @default(uuid())
-  recipient_id       String       // Artisan or Host User ID
-  recipient          User         @relation(fields: [recipient_id], references: [id])
-  payment_id         String
-  payment            Payment      @relation(fields: [payment_id], references: [id])
-  
-  gross_amount       Decimal      @db.Decimal(10, 2)
-  platform_fee       Decimal      @db.Decimal(10, 2)
-  net_amount         Decimal      @db.Decimal(10, 2)
-  currency           String       @default("INR")
-  
+  id           String  @id @default(uuid())
+  recipient_id String // Artisan or Host User ID
+  recipient    User    @relation(fields: [recipient_id], references: [id])
+  payment_id   String
+  payment      Payment @relation(fields: [payment_id], references: [id])
+
+  gross_amount Decimal @db.Decimal(10, 2)
+  platform_fee Decimal @db.Decimal(10, 2)
+  net_amount   Decimal @db.Decimal(10, 2)
+  currency     String  @default("INR")
+
   status             PayoutStatus @default(PENDING)
   provider_reference String?      @unique
   created_at         DateTime     @default(now())
   updated_at         DateTime     @updatedAt
 
-  ledgerEntries      LedgerEntry[]
+  ledgerEntries LedgerEntry[]
 }
 
 model LedgerEntry {
-  id               String          @id @default(uuid())
-  type             LedgerEntryType
-  amount           Decimal         @db.Decimal(10, 2)
-  currency         String          @default("INR")
-  reason           String
-  
+  id       String          @id @default(uuid())
+  type     LedgerEntryType
+  amount   Decimal         @db.Decimal(10, 2)
+  currency String          @default("INR")
+  reason   String
+
   // References
-  payment_id       String?
-  payment          Payment?        @relation(fields: [payment_id], references: [id])
-  payout_id        String?
-  payout           Payout?         @relation(fields: [payout_id], references: [id])
-  actor_id         String?         // Admin/System who created adjustment
-  
-  created_at       DateTime        @default(now())
+  payment_id String?
+  payment    Payment? @relation(fields: [payment_id], references: [id])
+  payout_id  String?
+  payout     Payout?  @relation(fields: [payout_id], references: [id])
+  actor_id   String? // Admin/System who created adjustment
+
+  created_at DateTime @default(now())
 }
 
 model ReconciliationRecord {
@@ -654,7 +660,7 @@ model Review {
   id          String       @id @default(uuid())
   reviewer_id String
   reviewer    User         @relation("ReviewAuthor", fields: [reviewer_id], references: [id])
-  target_type String       // 'EXPERIENCE', 'ECOSTAY', 'PRODUCT'
+  target_type String // 'EXPERIENCE', 'ECOSTAY', 'PRODUCT'
   target_id   String
   rating      Int          @db.SmallInt // Validated via application layer (1-5)
   comment     String?
@@ -666,12 +672,12 @@ model Review {
 }
 
 model Favorite {
-  id          String   @id @default(uuid())
-  user_id     String
-  user        User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  
-  target_type String   // 'DESTINATION', 'EXPERIENCE', 'ECOSTAY', 'PRODUCT'
-  
+  id      String @id @default(uuid())
+  user_id String
+  user    User   @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  target_type String // 'DESTINATION', 'EXPERIENCE', 'ECOSTAY', 'PRODUCT'
+
   destination_id String?
   destination    Destination? @relation(fields: [destination_id], references: [id], onDelete: Cascade)
   experience_id  String?
@@ -681,38 +687,38 @@ model Favorite {
   product_id     String?
   product        Product?     @relation(fields: [product_id], references: [id], onDelete: Cascade)
 
-  created_at  DateTime @default(now())
-  
+  created_at DateTime @default(now())
+
   @@unique([user_id, target_type, destination_id, experience_id, ecostay_id, product_id])
 }
 
 model Trip {
-  id          String   @id @default(uuid())
+  id          String    @id @default(uuid())
   traveler_id String
-  user        User     @relation(fields: [traveler_id], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [traveler_id], references: [id], onDelete: Cascade)
   name        String
   start_date  DateTime?
   end_date    DateTime?
-  status      String   @default("PLANNING")
-  created_at  DateTime @default(now())
-  updated_at  DateTime @updatedAt
+  status      String    @default("PLANNING")
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
 
-  items       ItineraryItem[]
+  items ItineraryItem[]
 }
 
 model ItineraryItem {
-  id          String   @id @default(uuid())
-  trip_id     String
-  trip        Trip     @relation(fields: [trip_id], references: [id], onDelete: Cascade)
-  
-  day_number  Int?
-  time_start  DateTime?
-  
-  target_type String   // 'DESTINATION', 'EXPERIENCE', 'ECOSTAY', 'AI_SUGGESTION'
+  id      String @id @default(uuid())
+  trip_id String
+  trip    Trip   @relation(fields: [trip_id], references: [id], onDelete: Cascade)
+
+  day_number Int?
+  time_start DateTime?
+
+  target_type String // 'DESTINATION', 'EXPERIENCE', 'ECOSTAY', 'AI_SUGGESTION'
   target_id   String
   notes       String?
-  
-  created_at  DateTime @default(now())
+
+  created_at DateTime @default(now())
 }
 
 model Conversation {
@@ -747,33 +753,33 @@ model Message {
 }
 
 model Notification {
-  id          String   @id @default(uuid())
-  user_id     String
-  user        User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  type        String   // 'ACCOUNT', 'BOOKING', 'SYSTEM', etc.
-  title       String
-  message     String
-  channel     String   @default("IN_APP") // EMAIL, SMS, PUSH, IN_APP
-  priority    NotificationPriority @default(NORMAL)
-  is_read     Boolean  @default(false)
+  id           String               @id @default(uuid())
+  user_id      String
+  user         User                 @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  type         String // 'ACCOUNT', 'BOOKING', 'SYSTEM', etc.
+  title        String
+  message      String
+  channel      String               @default("IN_APP") // EMAIL, SMS, PUSH, IN_APP
+  priority     NotificationPriority @default(NORMAL)
+  is_read      Boolean              @default(false)
   provider_ref String?
-  sent_at     DateTime?
-  read_at     DateTime?
-  created_at  DateTime @default(now())
+  sent_at      DateTime?
+  read_at      DateTime?
+  created_at   DateTime             @default(now())
 }
 
 model NotificationPreference {
-  id          String   @id @default(uuid())
-  user_id     String
-  user        User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  
-  category    String   // 'BOOKING', 'MARKETING', 'SECURITY'
-  email       Boolean  @default(true)
-  sms         Boolean  @default(false)
-  push        Boolean  @default(true)
-  in_app      Boolean  @default(true)
-  
-  updated_at  DateTime @updatedAt
+  id      String @id @default(uuid())
+  user_id String
+  user    User   @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  category String // 'BOOKING', 'MARKETING', 'SECURITY'
+  email    Boolean @default(true)
+  sms      Boolean @default(false)
+  push     Boolean @default(true)
+  in_app   Boolean @default(true)
+
+  updated_at DateTime @updatedAt
 
   @@unique([user_id, category])
 }
@@ -783,44 +789,44 @@ model DeviceToken {
   user_id     String
   user        User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
   token       String   @unique
-  device_info String?  // Optional metadata like OS, model
+  device_info String? // Optional metadata like OS, model
   created_at  DateTime @default(now())
   updated_at  DateTime @updatedAt
 }
 
 model CommunicationJob {
-  id             String    @id @default(uuid())
-  user_id        String?
-  user           User?     @relation(fields: [user_id], references: [id], onDelete: SetNull)
-  event          String
-  channel        String    // 'EMAIL', 'SMS', 'PUSH'
-  payload        Json
-  template       String?
-  status         JobStatus @default(QUEUED)
-  retries        Int       @default(0)
-  max_retries    Int       @default(3)
-  provider_ref   String?
-  error_message  String?
-  scheduled_for  DateTime?
-  sent_at        DateTime?
-  delivered_at   DateTime?
-  created_at     DateTime  @default(now())
-  updated_at     DateTime  @updatedAt
+  id            String    @id @default(uuid())
+  user_id       String?
+  user          User?     @relation(fields: [user_id], references: [id], onDelete: SetNull)
+  event         String
+  channel       String // 'EMAIL', 'SMS', 'PUSH'
+  payload       Json
+  template      String?
+  status        JobStatus @default(QUEUED)
+  retries       Int       @default(0)
+  max_retries   Int       @default(3)
+  provider_ref  String?
+  error_message String?
+  scheduled_for DateTime?
+  sent_at       DateTime?
+  delivered_at  DateTime?
+  created_at    DateTime  @default(now())
+  updated_at    DateTime  @updatedAt
 }
 
 model BroadcastCampaign {
-  id          String         @id @default(uuid())
-  creator_id  String
-  title       String
-  message     String
-  audience    String         // 'ALL', 'TRAVELERS', 'HOSTS', 'ARTISANS'
-  channels    String[]       // e.g., ["EMAIL", "PUSH"]
-  status      CampaignStatus @default(DRAFT)
+  id           String         @id @default(uuid())
+  creator_id   String
+  title        String
+  message      String
+  audience     String // 'ALL', 'TRAVELERS', 'HOSTS', 'ARTISANS'
+  channels     String[] // e.g., ["EMAIL", "PUSH"]
+  status       CampaignStatus @default(DRAFT)
   scheduled_at DateTime?
-  sent_count  Int            @default(0)
-  fail_count  Int            @default(0)
-  created_at  DateTime       @default(now())
-  updated_at  DateTime       @updatedAt
+  sent_count   Int            @default(0)
+  fail_count   Int            @default(0)
+  created_at   DateTime       @default(now())
+  updated_at   DateTime       @updatedAt
 }
 
 // ----------------------------------------------------------------------------
@@ -829,7 +835,7 @@ model BroadcastCampaign {
 model Document {
   id          String   @id @default(uuid())
   owner_id    String
-  type        String   // 'PROFILE_IMAGE', 'VERIFICATION_ID', 'LISTING_IMAGE'
+  type        String // 'PROFILE_IMAGE', 'VERIFICATION_ID', 'LISTING_IMAGE'
   storage_ref String   @unique // S3 Key or Storage URL
   status      String   @default("ACTIVE")
   created_at  DateTime @default(now())
@@ -843,7 +849,7 @@ model SafetyIncident {
   reporter_id String
   reporter    User     @relation("IncidentReporter", fields: [reporter_id], references: [id])
   location    String?
-  severity    String   // 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL'
+  severity    String // 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL'
   description String
   status      String   @default("OPEN")
   created_at  DateTime @default(now())
@@ -854,7 +860,7 @@ model AuditLog {
   id          String   @id @default(uuid())
   actor_id    String?
   actor       User?    @relation("AuditActor", fields: [actor_id], references: [id], onDelete: SetNull)
-  action      String   // e.g., 'UPDATE_ROLE', 'REFUND_PAYMENT'
+  action      String // e.g., 'UPDATE_ROLE', 'REFUND_PAYMENT'
   entity_type String
   entity_id   String
   metadata    Json?
@@ -876,12 +882,12 @@ model Consent {
 }
 
 model PrivacyRequest {
-  id           String   @id @default(uuid())
+  id           String    @id @default(uuid())
   user_id      String
-  user         User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  request_type String   // 'DATA_EXPORT', 'DELETION'
-  status       String   @default("PENDING")
-  received_at  DateTime @default(now())
+  user         User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  request_type String // 'DATA_EXPORT', 'DELETION'
+  status       String    @default("PENDING")
+  received_at  DateTime  @default(now())
   completed_at DateTime?
 }
 
@@ -890,47 +896,47 @@ model PrivacyRequest {
 // ----------------------------------------------------------------------------
 
 model WeatherCache {
-  id             String   @id @default(uuid())
+  id             String  @id @default(uuid())
   destination_id String?
   latitude       Float?
   longitude      Float?
-  
+
   temperature    Float
   humidity       Float
   wind_speed     Float
   wind_direction String?
-  condition      String   // 'Clear', 'Cloudy', 'Rain', 'Storm', 'Fog'
-  rainfall       Float?   // mm
-  
-  provider       String
-  observed_at    DateTime
-  fetched_at     DateTime @default(now())
-  expires_at     DateTime
-  
-  forecast       Json?    // Array of upcoming forecasts
+  condition      String // 'Clear', 'Cloudy', 'Rain', 'Storm', 'Fog'
+  rainfall       Float? // mm
+
+  provider    String
+  observed_at DateTime
+  fetched_at  DateTime @default(now())
+  expires_at  DateTime
+
+  forecast Json? // Array of upcoming forecasts
 
   @@index([latitude, longitude])
   @@index([destination_id])
 }
 
 model EnvironmentalAlert {
-  id             String         @id @default(uuid())
-  source         String
-  type           String         // 'Storm', 'Flood', 'Extreme Heat'
-  title          String
-  description    String
-  severity       AlertSeverity  @default(INFORMATION)
-  
-  latitude       Float?
-  longitude      Float?
-  radius         Float?         // in kilometers
+  id          String        @id @default(uuid())
+  source      String
+  type        String // 'Storm', 'Flood', 'Extreme Heat'
+  title       String
+  description String
+  severity    AlertSeverity @default(INFORMATION)
 
-  issued_at      DateTime
-  expires_at     DateTime
-  is_active      Boolean        @default(true)
-  
-  created_at     DateTime       @default(now())
-  updated_at     DateTime       @updatedAt
+  latitude  Float?
+  longitude Float?
+  radius    Float? // in kilometers
+
+  issued_at  DateTime
+  expires_at DateTime
+  is_active  Boolean  @default(true)
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
 
   @@index([latitude, longitude])
   @@index([is_active, expires_at])
@@ -941,13 +947,13 @@ model EnvironmentalAlert {
 // ----------------------------------------------------------------------------
 
 model AnalyticsEvent {
-  id          String   @id @default(uuid())
-  event_name  String   // e.g., 'destination_viewed', 'booking_confirmed'
-  user_id     String?
-  session_id  String?
-  properties  Json     // Strongly validated JSON payload
-  source      String   @default("CLIENT") // 'CLIENT' or 'SERVER'
-  timestamp   DateTime @default(now())
+  id         String   @id @default(uuid())
+  event_name String // e.g., 'destination_viewed', 'booking_confirmed'
+  user_id    String?
+  session_id String?
+  properties Json // Strongly validated JSON payload
+  source     String   @default("CLIENT") // 'CLIENT' or 'SERVER'
+  timestamp  DateTime @default(now())
 
   @@index([event_name, timestamp])
   @@index([user_id])
@@ -956,8 +962,8 @@ model AnalyticsEvent {
 model AnalyticsAggregate {
   id          String   @id @default(uuid())
   date        DateTime @db.Date
-  metric_name String   // e.g., 'daily_revenue', 'active_users'
-  dimension   String?  // e.g., category, platform
+  metric_name String // e.g., 'daily_revenue', 'active_users'
+  dimension   String? // e.g., category, platform
   value       Float
   updated_at  DateTime @default(now()) @updatedAt
 
@@ -969,11 +975,11 @@ model AnalyticsAggregate {
 // LOCAL EXPERIENCES
 // ----------------------------------------------------------------------------
 model LocalExperience {
-  id                   String   @id @default(uuid())
-  slug                 String   @unique
+  id                   String  @id @default(uuid())
+  slug                 String  @unique
   name                 String
-  short_description    String   @db.Text
-  full_description     String   @db.Text
+  short_description    String  @db.Text
+  full_description     String  @db.Text
   category             String
   subcategory          String
   district             String
@@ -984,7 +990,7 @@ model LocalExperience {
   longitude            Float?
   duration             String
   duration_minutes     Int
-  price                Decimal  @db.Decimal(10, 2)
+  price                Decimal @db.Decimal(10, 2)
   currency             String
   price_type           String
   max_group_size       Int
@@ -997,27 +1003,27 @@ model LocalExperience {
   instant_booking      Boolean
   host_name            String
   host_type            String
-  host_description     String   @db.Text
+  host_description     String  @db.Text
   languages            String
-  what_you_will_do     String   @db.Text
-  what_is_included     String   @db.Text
-  what_to_bring        String   @db.Text
+  what_you_will_do     String  @db.Text
+  what_is_included     String  @db.Text
+  what_to_bring        String  @db.Text
   meeting_point        String
   image_url            String?
   image_source         String?
   image_status         String?
-  is_featured          Boolean  @default(false)
-  is_recommended       Boolean  @default(false)
-  rating               Decimal  @default(0) @db.Decimal(3, 2)
-  review_count         Int      @default(0)
+  is_featured          Boolean @default(false)
+  is_recommended       Boolean @default(false)
+  rating               Decimal @default(0) @db.Decimal(3, 2)
+  review_count         Int     @default(0)
   sustainability_score Int
-  community_benefit    String   @db.Text
+  community_benefit    String  @db.Text
   safety_level         String
   contact_available    Boolean
-  is_published         Boolean  @default(true)
+  is_published         Boolean @default(true)
 
-  created_at           DateTime @default(now())
-  updated_at           DateTime @updatedAt
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
 
   @@index([slug])
   @@index([category])
@@ -1027,4 +1033,103 @@ model LocalExperience {
   @@index([is_published])
   @@index([is_featured])
   @@index([is_recommended])
+}
+
+// ----------------------------------------------------------------------------
+// APPLICATION / VERIFICATION DOMAIN
+// ----------------------------------------------------------------------------
+model PropertyApplication {
+  id               String             @id @default(uuid())
+  applicant_id     String
+  applicant        User               @relation(fields: [applicant_id], references: [id])
+  property_name    String
+  property_type    String // Hotel, Homestay, Resort, Eco Lodge, Guest House, Community Stay, Village Stay, Campsite
+  description      String             @db.Text
+  district         String
+  address          String
+  city             String
+  state            String             @default("Jharkhand")
+  latitude         Float?
+  longitude        Float?
+  price_per_night  Decimal            @db.Decimal(10, 2)
+  capacity         Int
+  amenities        String[]
+  images           Json? // Array of uploaded image URLs
+  contact_phone    String
+  contact_email    String
+  check_in_time    String?
+  check_out_time   String?
+  house_rules      String?            @db.Text
+  status           VerificationStatus @default(PENDING)
+  rejection_reason String?            @db.Text
+  admin_notes      String?            @db.Text
+  reviewer_id      String?
+  reviewed_at      DateTime?
+  created_at       DateTime           @default(now())
+  updated_at       DateTime           @updatedAt
+
+  @@index([applicant_id])
+  @@index([status])
+}
+
+model ExperienceApplication {
+  id                String             @id @default(uuid())
+  applicant_id      String
+  applicant         User               @relation(fields: [applicant_id], references: [id])
+  experience_name   String
+  category          String
+  subcategory       String?
+  description       String             @db.Text
+  district          String
+  location          String
+  village           String?
+  duration_minutes  Int
+  price             Decimal            @db.Decimal(10, 2)
+  price_type        String // Per Person, Per Group
+  max_group_size    Int
+  min_group_size    Int?
+  difficulty        String
+  languages         String[]
+  what_you_will_do  String             @db.Text
+  what_is_included  String?            @db.Text
+  what_to_bring     String?            @db.Text
+  meeting_point     String
+  images            Json?
+  safety_info       String?            @db.Text
+  community_benefit String?            @db.Text
+  status            VerificationStatus @default(PENDING)
+  rejection_reason  String?            @db.Text
+  admin_notes       String?            @db.Text
+  reviewer_id       String?
+  reviewed_at       DateTime?
+  created_at        DateTime           @default(now())
+  updated_at        DateTime           @updatedAt
+
+  @@index([applicant_id])
+  @@index([status])
+}
+
+model ArtisanApplication {
+  id                String             @id @default(uuid())
+  applicant_id      String
+  applicant         User               @relation(fields: [applicant_id], references: [id])
+  business_name     String
+  category          String
+  description       String             @db.Text
+  district          String
+  location_text     String?
+  years_of_exp      Int?
+  product_types     String[]
+  materials_used    String[]
+  images            Json?
+  status            VerificationStatus @default(PENDING)
+  rejection_reason  String?            @db.Text
+  admin_notes       String?            @db.Text
+  reviewer_id       String?
+  reviewed_at       DateTime?
+  created_at        DateTime           @default(now())
+  updated_at        DateTime           @updatedAt
+
+  @@index([applicant_id])
+  @@index([status])
 }

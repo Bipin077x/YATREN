@@ -31,8 +31,11 @@ export const NAV_ITEMS: NavItemConfig[] = [
 export const LANGUAGES = [
   { code: 'en', label: 'English', native: 'English' },
   { code: 'hi', label: 'Hindi', native: 'हिन्दी' },
-  { code: 'sat', label: 'Santali', native: 'ᱥᱟᱱᱛᱟᱲᱤ' },
-  { code: 'hoc', label: 'Ho', native: 'Ho' },
+  { code: 'bn', label: 'Bengali', native: 'বাংলা' },
+  { code: 'mr', label: 'Marathi', native: 'मराठी' },
+  { code: 'te', label: 'Telugu', native: 'తెలుగు' },
+  { code: 'ta', label: 'Tamil', native: 'தமிழ்' },
+  { code: 'gu', label: 'Gujarati', native: 'ગુજરાતી' },
 ] as const
 
 export type LanguageCode = (typeof LANGUAGES)[number]['code']

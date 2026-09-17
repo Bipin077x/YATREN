@@ -1,0 +1,10 @@
+{
+  "nav": {
+    "home": "Home",
+    "explore": "Explore",
+    "ai-planner": "AI Trip Planner",
+    "eco-stays": "Find a Stay",
+    "ai-planner-short": "Plan",
+    "eco-stays-short": "Stay"
+  }
+}

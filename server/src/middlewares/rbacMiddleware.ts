@@ -39,3 +39,27 @@ export const requirePermission = (requiredPermission: string) => {
     }
   };
 };
+
+/**
+ * Validates if the authenticated user has one of the allowed roles.
+ */
+export const requireRole = (allowedRoles: string[]) => {
+  return (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const user = (req as any).user;
+      
+      if (!user) {
+        throw new ApiError(ErrorCode.AUTH_REQUIRED, 'Authentication required', 401);
+      }
+
+      const hasRole = user.roles.some((role: string) => allowedRoles.includes(role));
+      if (!hasRole) {
+        throw new ApiError(ErrorCode.FORBIDDEN, 'Insufficient role privileges', 403);
+      }
+
+      next();
+    } catch (error) {
+      next(error);
+    }
+  };
+};

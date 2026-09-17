@@ -22,7 +22,7 @@ export class EcostayController {
     try {
       const { id } = req.params;
       const ecostay = await prisma.ecoStay.findUnique({
-        where: { id }
+        where: { id: id as string }
       });
       if (!ecostay) {
         return res.status(404).json({ success: false, data: null, message: 'Ecostay not found' });

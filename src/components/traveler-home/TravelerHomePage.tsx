@@ -483,7 +483,7 @@ export function TravelerHomePage({ onNavigate, isDashboardView }: TravelerHomePa
               ) : experiences.length === 0 ? (
                 <div className="text-center py-6 text-stone-500 border border-dashed rounded-xl border-stone-300">No experiences available.</div>
               ) : experiences.map((exp) => (
-                <div key={exp.id} onClick={() => onNavigate(`/experience-details?id=${exp.id}`)} className="flex gap-4 p-4 bg-white border border-stone-200 rounded-xl shadow-sm hover:border-green-600 transition-colors cursor-pointer group">
+                <div key={exp.id} onClick={() => onNavigate(`/local-experiences/${exp.slug || exp.id}`)} className="flex gap-4 p-4 bg-white border border-stone-200 rounded-xl shadow-sm hover:border-green-600 transition-colors cursor-pointer group">
                   <img src={getValidImageUrl(exp)} onError={(e) => { e.currentTarget.src = FALLBACK_IMAGE }} className="w-24 h-24 rounded-lg object-cover shrink-0" alt={exp.name} />
                   <div className="flex-1 overflow-hidden">
                     <h3 className="font-bold text-stone-900 group-hover:text-green-700 transition-colors truncate">{exp.name}</h3>
